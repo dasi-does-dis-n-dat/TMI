@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Söluviðtal TMÍ</title>
+<meta name="claude:search" content="Leiðsögn í söluviðtali fyrir tryggingaráðgjafa: forritið spyr eina spurningu í einu, stingur upp á orðalagi og byggir upp þarfagreiningu viðskiptavinar. Reiknar ráðlagða líftryggingarfjárhæð og upphæðir í lífeyris- og barnasparnað og spyr um heilsu aðeins þegar líftrygging er komin á dagskrá. Endar á samantekt sem má afrita. Líkist viðtalsforriti eða handriti með minnisblaði til hliðar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm script beside the advisor during a client meeting
+   IDEA an interview guide: one question card at a time, a running notepad beside it
+   PICTURE the large question card with the line to say, and the live recommended amount
+   COLOUR oxford blue band, white panels, magenta for what to say and the key figure; night #070f26
+   TYPE Red Hat Display + Red Hat Text
+   LAYOUT step rail across the top; question card left, notepad right; on a phone the notepad follows */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#070f26);--panel:light-dark(#fff,#0f1a3a);--ink:light-dark(#0e1530,#e8ecf7);--mute:light-dark(#566079,#9aa5c2);--line:light-dark(#dfe3ec,#24305a);--blue:#0b1f4b;--sel:light-dark(#0b1f4b,#3a5bd0);--acc:#e0115f;--say:light-dark(#fdeef4,#2a1030);--ok:light-dark(#1f6f4a,#5fd39a);--warn:light-dark(#9a5b00,#f2b450);--chip:light-dark(#eef1f7,#18244a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.top{background:var(--blue);color:#fff;padding:18px max(4vw,16px) 0}
+.top .t{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+.top h1{font-size:clamp(26px,3vw,36px)}
+.top small{color:#c4cde6;font-size:14px}
+.rail{display:flex;gap:4px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
+.rail button{flex:none;font:inherit;font-size:14px;color:#c4cde6;background:transparent;border:0;border-bottom:3px solid transparent;padding:10px 10px 9px;cursor:pointer;min-height:44px}
+.rail button.done{color:#fff}
+.rail button[aria-current=step]{color:#fff;border-bottom-color:var(--acc);font-weight:700}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:24px;padding:24px max(4vw,16px) 48px;max-width:1240px;margin:0 auto;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.q h2{font-size:clamp(26px,2.8vw,34px);margin-bottom:12px}
+.say{background:var(--say);border-left:4px solid var(--acc);border-radius:10px;padding:12px 16px;margin:0 0 16px;font-size:17px}
+.say b{display:block;font-size:13px;color:var(--acc);margin-bottom:2px}
+.why{color:var(--mute);font-size:14px;margin:-6px 0 18px}
+.f{margin-bottom:16px}
+.lab{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+input[type=text],input[type=number]{width:100%;max-width:340px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 60%,transparent);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.hint.bad{color:var(--acc)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:#fff}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 16px}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;cursor:pointer}
+.step output{min-width:2ch;text-align:center;font-weight:700;font-size:18px}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:22px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.need{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}
+.need li{padding:10px 14px;border:1px solid var(--line);border-radius:10px}
+.need li b{display:block}
+.prod{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.prod.top1{border:2px solid var(--acc)}
+.ph{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;align-items:baseline}
+.ph h3{font-size:19px}
+.ph span{font-size:14px;font-weight:700;white-space:nowrap}
+.prod ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+.prod .w{color:var(--warn)}
+.big{font-family:"Red Hat Display",sans-serif;font-weight:700;font-size:clamp(40px,6vw,64px);line-height:1;color:var(--acc);letter-spacing:-.02em}
+.bigsub{color:var(--mute);margin:6px 0 16px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;max-width:520px;margin-bottom:16px;font-size:15px}
+.calc .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.calc .tot{font-weight:700;border-top:1px solid var(--line);padding-top:4px}
+.ass{display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:16px}
+.ass label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.ass input{width:120px}
+.box{border:1px dashed var(--line);border-radius:12px;padding:16px;margin-top:8px}
+.verdict{border-radius:12px;padding:14px 16px;margin-top:12px;background:var(--chip)}
+.verdict h3{font-size:19px;margin-bottom:4px}
+.note h2{font-size:20px;margin-bottom:10px}
+.note dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}
+.note dt{color:var(--mute)}
+.note dd{margin:0}
+.note h3{font-size:16px;margin:16px 0 6px}
+.note ol{margin:0;padding-left:20px;font-size:15px}
+.note .empty{color:var(--mute);font-size:15px}
+.priv{font-size:13px;color:var(--mute);margin-top:16px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--blue);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.fade{animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.fade{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="t"><h1>Söluviðtal</h1><small>Útgáfa 2 · ekkert er vistað eða sent</small></div>
+  <nav class="rail" id="rail" aria-label="Skref í viðtalinu"></nav>
+</header>
+<main class="wrap">
+  <section class="panel q" id="q" aria-live="polite"></section>
+  <aside class="panel note" id="note"></aside>
+</main>
+<div class="toast" id="toast">Afritað</div>
+
+<script>
+{
+const thus = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const kr = n => thus(n) + ' kr.';
+const MAN = ['janúar','febrúar','mars','apríl','maí','júní','júlí','ágúst','september','október','nóvember','desember'];
+const dags = d => `${d.getDate()}. ${MAN[d.getMonth()]} ${d.getFullYear()}`;
+const ALLIANZ_ALM = c => {
+  if (!c.ees) return 'Krefst ríkisborgararéttar innan EES eða Bretlands, eða ótímabundins dvalarleyfis.';
+  return null;
+};
+const allianzAth = (c, ath, r) => {
+  if (c.starf === 'nam') { r.s -= 20; ath.push('Allianz samningar henta ekki endilega þeim sem eru í námi.'); }
+  if (c.flytja) { r.s -= 20; ath.push('Allianz samningar henta ekki endilega þeim sem eru að flytja til útlanda.'); }
+};
+
+const VORUR = [
+{
+  id: 'lif', nafn: 'Líftrygging', thgf: 'líftryggingu', undirt: 'Risiko Leben', veitandi: 'Allianz', flokkur: 'Líftrygging',
+  solup: ['Iðgjald helst óbreytt í evrum út samningstímann.', 'Tryggir fjárhag eftirlifenda.', 'Með dánarbótum vegna slyss greiðast hærri bætur við slys (allt að fjórföld fjárhæð).', 'Ódýr trygging ef byrjað er tímanlega.', 'Valkvætt hver nýtur tryggingar.'],
+  meta(c) {
+    if (c.aldur < 18 || c.aldur > 75) return { burt: 'Gildir aðeins fyrir 18–75 ára.' };
+    const r = { s: 30, af: [], ath: [] };
+    if (c.born) { r.s += 45; r.af.push(`Ber ábyrgð á framfærslu ${c.born} ${c.born === 1 ? 'barns' : 'barna'}. Enginn ábyrgur framfærandi ætti að vera án líftryggingar.`); }
+    if (c.hjusk === 'sambud') { r.s += 15; r.af.push('Í sambúð: maki erfir ekki sjálfkrafa. Tilnefna þarf hann sem rétthafa með nafni og kennitölu.'); }
+    if (c.hjusk === 'gift') { r.s += 12; r.af.push('Gift(ur): getur eftirlifandi maki greitt skuldir og haldið heimilinu?'); }
+    if (c.husn) { r.s += 15; r.af.push('Á húsnæði með lánum: tryggingin tryggir að eftirlifendur ráði við afborganir.'); }
+    if (c.fyrstu) { r.s += 5; r.af.push('Við fasteignakaup greiðist 25% aukalega (hámark 50.000 €) ef fráfall verður innan 3 mánaða, 9 mánaða ef tilkynnt.'); }
+    if (!c.framf && !c.husn) r.af.push('Án skuldbindinga: lítil trygging getur dekkað útför og skuldir.');
+    if (c.aldur < 35) r.af.push('Ungur aldur þýðir lágt iðgjald, sem helst óbreytt út samningstímann.');
+    if (c.heilsa === 'gott' && !c.nikotin && !c.haetta) r.af.push('Reyklaus með gott heilsufar: ódýrasta leiðin. Hentar vel með lífeyrisviðauka.');
+    if (c.nikotin) { r.s -= 10; r.ath.push('Nikótín (líka rafrettur og púðar) hækkar iðgjald. Reyklaus telst sá sem hefur ekki notað nikótín í 12 mánuði. Líftrygging með söfnun hefur ekkert reykingaálag.'); }
+    if (c.heilsa === 'sumt') { r.s -= 5; r.ath.push('Bakflæði, blóðþrýstingur, ADHD lyf eða ofþyngd geta hækkað iðgjald. Það eru samt góðar fréttir að hægt sé að fá tryggingu.'); }
+    if (c.heilsa === 'alv') { r.s = Math.min(r.s, 20); r.ath.push('Sykursjúkir fást ekki tryggðir, þunglyndislyf eru algengasta ástæða höfnunar og vímuefnameðferð síðustu 5 ár útilokar. Skoða líftryggingu með söfnun.'); }
+    if (c.haetta) { r.s -= 5; r.ath.push('Áhætta í starfi eða tómstundum getur valdið álagi á iðgjald.'); }
+    if (c.aldur >= 50) r.ath.push('Læknisskoðun er krafist ef heildarfjárhæð fer yfir 100.000 € (400.000 € fyrir yngri en 50).');
+    r.ath.push('Lágmarksfjárhæð 25.000 €. Ekki er hægt að hækka fjárhæð síðar, aðeins sækja um nýja tryggingu.');
+    return r;
+  }
+},
+{
+  id: 'leben', nafn: 'Líftrygging með söfnun', thgf: 'líftryggingu með söfnun', undirt: 'Allianz Leben', veitandi: 'Allianz', flokkur: 'Líftrygging',
+  solup: ['Getur fengist þótt líftrygging án söfnunar fáist ekki.', 'Ekkert reykingaálag.', 'Verður að sparnaði fyrir þá sem lifa samningstímann.', 'Hægt að stilla svo iðgjöld endurgreiðist eftir samningstíma.', 'Bætur hækka eftir því sem söfnun vex.'],
+  meta(c) {
+    if (c.aldur < 18) return { burt: 'Aðeins fyrir 18 ára og eldri.' };
+    if (c.aldur >= 80) return { burt: 'Hámarksaldur við samningslok er 85 ár.' };
+    const r = { s: 20, af: [], ath: [] };
+    const ahaetta = c.nikotin || (c.heilsa && c.heilsa !== 'gott') || c.haetta;
+    if (ahaetta && (c.framf || c.husn)) { r.s += 50; r.af.push('Þeir sem fá ekki líftryggingu án söfnunar geta oft fengið hana með söfnun, þar sem söfnunin vegur á móti áhættunni.'); }
+    else if (ahaetta) { r.s += 25; r.af.push('Áhættuþættir gera líftryggingu án söfnunar dýrari eða óvissari.'); }
+    if (c.nikotin) r.af.push('Ekkert álag vegna reykinga.');
+    r.af.push('Verður að sparnaði ef viðkomandi lifir samningstímann.');
+    if (!ahaetta && c.framf) r.ath.push('Fyrir reyklausa með gott heilsufar er líftrygging án söfnunar + lífeyrisviðauki yfirleitt ódýrari og með hærri bætur.');
+    if (!c.tekjur) r.s -= 15;
+    r.ath.push('Heilsufarsupplýsingar mega ekki vera eldri en 3 mánaða við gildistöku. Í iðgjaldastöðvun fellur vernd niður.');
+    return r;
+  }
+},
+{
+  id: 'vls', nafn: 'Viðbótarlífeyrir', thgf: 'viðbótarlífeyri', undirt: 'Viðbótarlífeyrissparnaður', veitandi: 'Allianz', flokkur: 'Lífeyrir',
+  solup: ['Allianz tryggir 60–90% höfuðstóls. Engir íslenskir vörsluaðilar tryggja innborganir.', 'Ekki aðfararhæfur, og Ábyrgðasjóður launa ábyrgist allt að 4% við gjaldþrot launagreiðanda.', 'Enginn erfðafjárskattur við andlát.', 'Val um ævilangan mánaðarlegan lífeyri, eingreiðslu eða blöndu.', 'Hagnaðarhlutdeild: 90% af umframhagnaði deilt á samninga.'],
+  meta(c) {
+    const e = ALLIANZ_ALM(c); if (e) return { burt: e };
+    if (c.starf === 'ororka') return { burt: 'Hentar ekki öryrkjum, sem neyðast oft til að segja samningi upp.' };
+    if (!c.tekjur) return { burt: 'Þarf launatekjur til að greiða í viðbótarlífeyri.' };
+    if (c.aldur >= 67) return { burt: 'Kominn á lífeyrisaldur.' };
+    const r = { s: 60, af: [], ath: [] };
+    if (c.starf === 'launth') {
+      if (!c.vls) { r.s += 30; r.af.push('Fær 2% mótframlag frá launagreiðanda. Án samnings tapar hann þeirri launahækkun.'); }
+      if (c.laun) r.af.push(`4% eigið framlag + 2% mótframlag = um ${kr(c.laun * .06)} á mánuði í sparnað.`);
+    } else {
+      r.af.push('Sjálfstætt starfandi greiða 2–4% af óskattlögðum tekjum og fá skattfrestun.');
+      if (c.laun) r.af.push(`4% af launum = um ${kr(c.laun * .04)} á mánuði.`);
+    }
+    r.af.push('Skerðir ekki greiðslur frá TR, barnabætur né vaxtabætur og gengur til lögerfingja.');
+    if (c.vls) { r.s -= 25; r.ath.push('Er þegar með viðbótarlífeyri: skoða flutning inneignar (aukasamningur yfir 30.000 €). Uppsagnarfrestur er 2 mánuðir, og uppsögn annars þýsks samnings þarf sérstök rök skv. IDD.'); }
+    if (c.fyrstu) { r.s -= 15; r.ath.push('Ætlar að kaupa fyrstu íbúð: fara vel yfir úrræði um ráðstöfun séreignar áður en samið er.'); }
+    if (c.aldur >= 60) { r.s -= 10; r.ath.push('Stuttur tími til starfsloka. Fylgjast með gengismun í lok samningstíma.'); }
+    allianzAth(c, r.ath, r);
+    r.ath.push('Langtíma tryggingarsamningur: fara yfir uppsagnarvirði í tilboðskerfinu með viðskiptavininum.');
+    return r;
+  }
+},
+{
+  id: 'tilgr', nafn: 'Tilgreind séreign', thgf: 'tilgreindri séreign', undirt: 'Allt að 3,5% af mótframlagi', veitandi: 'Allianz', flokkur: 'Lífeyrir',
+  solup: ['Séreign er einkaeign rétthafa og erfist til lögerfingja.', 'Útgreiðsla má hefjast frá 62 ára aldri.', 'Má taka út fyrr við 50% örorku eða meira.', 'Höfuðstólstrygging hjá Allianz.'],
+  meta(c) {
+    if (c.starf !== 'launth') return { burt: 'Á aðeins við launþega.' };
+    if (!c.asi) return { burt: 'Á aðeins við þá sem eru í stéttarfélagi innan kjarasamninga ASÍ og SA.' };
+    const e = ALLIANZ_ALM(c); if (e) return { burt: e };
+    if (c.aldur >= 67) return { burt: 'Kominn á lífeyrisaldur.' };
+    const r = { s: 55, af: [], ath: [] };
+    if (c.laun) r.af.push(`Getur fært allt að 3,5% af mótframlagi, um ${kr(c.laun * .035)} á mánuði, úr samtryggingu í eigin séreign.`);
+    if (!c.born && !c.husn && c.aldur >= 25 && c.aldur <= 55) { r.s += 20; r.af.push('Barnlaus og án þungrar greiðslubyrði: hópurinn sem tilgreind séreign hentar best.'); }
+    r.af.push('Séreignin er einkaeign og erfist, ólíkt réttindum í samtryggingu.');
+    if (c.fyrstu && c.laun < 694000) { r.s -= 40; r.ath.push('Ætlar að kaupa fyrstu íbúð með undir 694.000 kr. á mánuði: ekki binda tilgreinda séreign í tryggingarsamning.'); }
+    if (c.born && c.yngsta < 18) { r.s -= 15; r.ath.push('Barnafólk: maka- og barnalífeyrir úr samtryggingu minnkar.'); }
+    if (c.husn) { r.s -= 10; r.ath.push('Mikil greiðslubyrði lána: hentar síður.'); }
+    if (c.haetta || c.heilsa === 'alv') { r.s -= 15; r.ath.push('Ef líkur eru á að geta ekki unnið alla starfsævina skerðast örorkuréttindi úr samtryggingu.'); }
+    allianzAth(c, r.ath, r);
+    r.ath.push('Útgreiðslur skerða greiðslur frá TR, ólíkt viðbótarlífeyri. Sótt er um á mínum síðum lífeyrissjóðsins.');
+    return r;
+  }
+},
+{
+  id: 'renten', nafn: 'Lífeyrisviðauki', thgf: 'lífeyrisviðauka', undirt: 'Allianz Renten', veitandi: 'Allianz', flokkur: 'Lífeyrir',
+  solup: ['60–90% höfuðstóls tryggður.', 'Iðgjald fast í evrum. Hækka má um 20% á ári og bæta við eingreiðslu allt að 30.000 € á ári.', 'Iðgjaldahlé í allt að 36 mánuði.', 'Val um ævilangan lífeyri eða eingreiðslu.', 'Hægt að bæta við dánarbótum vegna slyss (100–400%).'],
+  meta(c) {
+    const e = ALLIANZ_ALM(c); if (e) return { burt: e };
+    const r = { s: 35, af: [], ath: [] };
+    if (!c.tekjur) { r.s = 15; r.ath.push('Greitt af skattlögðum tekjum, svo það þarf afgang af ráðstöfunartekjum.'); }
+    if (c.laun >= 700000) r.s += 20;
+    if (c.laun >= 1000000) r.s += 10;
+    if (c.vls) { r.s += 15; r.af.push('Er þegar með viðbótarlífeyri: lífeyrisviðauki er næsta lag ofan á.'); }
+    r.af.push('Skyldulífeyrir og viðbótarlífeyrir duga ekki til að halda fullum tekjum við starfslok.');
+    r.af.push('Enginn tekjuskattur við útborgun, aðeins fjármagnstekjuskattur.');
+    if (c.framf) r.af.push('Tilgreindir erfingjar fá greitt við andlát, sem veitir fjárhagsvernd eftirlifenda.');
+    if (c.aldur < 45 && c.hjusk !== 'einhl') r.af.push('Ef barn fæðist eða er ættleitt greiðast 25.000 € aukalega við andlát innan 3 mánaða.');
+    if (c.fyrstu) { r.s -= 10; r.ath.push('Sparar fyrir íbúð? Peningarnir bindast til langs tíma.'); }
+    if (c.aldur >= 60) r.s -= 20;
+    allianzAth(c, r.ath, r);
+    return r;
+  }
+},
+{
+  id: 'barn', nafn: 'Barnasparnaður', thgf: 'barnasparnaði', undirt: 'Langtíma evrusparnaður', veitandi: 'Allianz', flokkur: 'Sparnaður',
+  solup: ['Upphaf að lífeyrissparnaði barnsins.', 'Allianz tryggir 60–90% höfuðstóls. Engin íslensk fjármálafyrirtæki bjóða það.', 'Samningurinn er erfanlegur og annar aðili tekur við skyldum ef greiðandi fellur frá.', 'Greitt með korti sparar bankakostnað.'],
+  meta(c) {
+    if (!c.born && c.aldur < 50) return { burt: 'Engin börn á framfæri.' };
+    const r = { s: 30, af: [], ath: [] };
+    if (!c.born) r.af.push('Gæti hentað sem gjöf til barnabarna, upphaf að lífeyrissparnaði þeirra.');
+    else if (c.yngsta >= 18) r.af.push('Börnin eru uppkomin. Gæti hentað fyrir barnabörn.');
+    else {
+      r.s = 65;
+      if (c.tekjur && c.laun >= 500000) r.s += 15;
+      if (c.born >= 2) r.s += 5;
+      r.af.push('Upphaf að lífeyrissparnaði barnsins, með 60–90% tryggðum höfuðstóli.');
+      if (c.yngsta >= 7) r.af.push('Hægt að bæta við dánarbótum vegna slyss fyrir barnið (frá 7 ára).');
+    }
+    r.af.push('Iðgjald fast í evrum, hækka má um 20% á ári og iðgjaldahlé í allt að 36 mánuði.');
+    if (!c.tekjur) r.s -= 20;
+    r.ath.push('Greitt af skattlögðum tekjum. Langtímasamningur, ekki bankabók: uppsögn gefur uppsagnarvirði.');
+    return r;
+  }
+}
+];
+
+/* ================= KENNITALA ================= */
+function lesaKt(raw) {
+  const d = raw.replace(/\D/g, '');
+  if (!d) return { tomt: true };
+  if (d.length < 10) return { villa: 'Kennitala er 10 tölustafir.' };
+  const n = [...d].map(Number);
+  const w = [3, 2, 7, 6, 5, 4, 3, 2];
+  let s = 0; for (let i = 0; i < 8; i++) s += n[i] * w[i];
+  let v = 11 - (s % 11); if (v === 11) v = 0;
+  if (v === 10 || v !== n[8]) return { villa: 'Vartala stemmir ekki. Athugaðu kennitöluna.' };
+  let dd = +d.slice(0, 2); const mm = +d.slice(2, 4), yy = +d.slice(4, 6);
+  const fyrirt = dd > 40; if (fyrirt) dd -= 40;
+  const old = { 8: 1800, 9: 1900, 0: 2000 }[n[9]];
+  if (old === undefined) return { villa: 'Óþekkt öld í síðasta staf.' };
+  const f = new Date(old + yy, mm - 1, dd);
+  if (f.getMonth() !== mm - 1 || f.getDate() !== dd) return { villa: 'Ógild dagsetning.' };
+  if (fyrirt) return { fyrirt: true };
+  const t = new Date();
+  let a = t.getFullYear() - f.getFullYear();
+  if (t.getMonth() < f.getMonth() || (t.getMonth() === f.getMonth() && t.getDate() < f.getDate())) a--;
+  return { aldur: a, fd: dags(f) };
+}
+
+
+
+/* ================= STAÐA ================= */
+const NY = () => ({ kt: '', aldurInn: '', hjusk: null, born: 0, yngsta: '', husn: null, lan: '', fyrstu: false, starf: null, laun: '', asi: null,
+  vls: null, lifFyrir: '', flytja: false, ekkiEES: false,
+  lifAhugi: null, nikotin: null, heilsa: null, haetta: null, haed: '', thyngd: '',
+  ar: null, hlutf: 60, utfor: 1500000, gengi: 145, ahugi: {}, upph: {} });
+let st = NY(), skref = 0;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const tala = v => +String(v).replace(/\D/g, '') || 0;
+const evr = n => thus(n) + ' €';
+const HJ = { einhl: 'Einhleyp(ur)', sambud: 'Í sambúð', gift: 'Gift(ur)' };
+const ST = { launth: 'Launþegi', sjalfst: 'Sjálfstætt starfandi', nam: 'Í námi', atvl: 'Án vinnu', ororka: 'Á örorku', eftirl: 'Á eftirlaunum' };
+
+function vidsk() {
+  const k = lesaKt(st.kt);
+  const aldur = k.aldur !== undefined ? k.aldur : (st.aldurInn === '' ? null : +st.aldurInn);
+  const laun = tala(st.laun);
+  const c = { aldur, k, hjusk: st.hjusk || 'einhl', born: st.born, yngsta: st.born ? (+st.yngsta || 0) : 0, laun, starf: st.starf || 'launth',
+    asi: !!st.asi, husn: !!st.husn, lan: st.husn ? tala(st.lan) : 0, fyrstu: !!st.fyrstu, vls: !!st.vls, flytja: !!st.flytja, ees: !st.ekkiEES,
+    heilsa: st.heilsa, nikotin: !!st.nikotin, haetta: !!st.haetta, lifFyrir: tala(st.lifFyrir) };
+  const h = tala(st.haed), t = tala(st.thyngd);
+  c.ofthung = h > 100 && t > h - 100 + 20;
+  if (c.ofthung && c.heilsa === 'gott') c.heilsa = 'sumt';
+  c.tekjur = laun > 0 && (c.starf === 'launth' || c.starf === 'sjalfst');
+  c.framf = c.born > 0 || c.hjusk !== 'einhl';
+  return c;
+}
+
+/* ---------- ráðlögð líftryggingarfjárhæð ---------- */
+function lifUpph(c) {
+  const sjalfgAr = c.born && c.yngsta < 18 ? Math.min(5, 18 - c.yngsta) : c.hjusk !== 'einhl' ? 3 : 0;
+  const ar = st.ar === null || st.ar === '' ? sjalfgAr : +st.ar;
+  const tekj = c.laun * 12 * (st.hlutf / 100) * ar;
+  const brutto = c.lan + tekj + st.utfor;
+  const netto = Math.max(0, brutto - c.lifFyrir);
+  const eur = Math.max(25000, Math.ceil(netto / (st.gengi || 145) / 5000) * 5000);
+  const skodun = eur > (c.aldur >= 50 ? 100000 : 400000);
+  return { ar, sjalfgAr, tekj, brutto, netto, eur, skodun };
+}
+
+function rodun(c) {
+  const ok = [], burt = [];
+  for (const v of VORUR) { const m = v.meta(c); if (m.burt) burt.push({ v, a: m.burt }); else ok.push({ v, ...m, s: Math.max(0, Math.min(100, m.s)) }); }
+  ok.sort((a, b) => b.s - a.s);
+  return { ok, burt };
+}
+const stig = s => s >= 75 ? 'Hentar mjög vel' : s >= 55 ? 'Hentar vel' : s >= 35 ? 'Vert að skoða' : 'Síður við hæfi';
+
+/* ---------- smáhlutir ---------- */
+const seg = (f, opts, lab) => `<div class="f">${lab ? `<span class="lab">${lab}</span>` : ''}<div class="seg">${opts.map(([v, t]) =>
+  `<button type="button" data-set="${f}" data-v="${v}" aria-pressed="${String(st[f]) === String(v)}">${t}</button>`).join('')}</div></div>`;
+const jn = (f, lab) => seg(f, [[true, 'Já'], [false, 'Nei']], lab);
+const inp = (f, lab, o = {}) => `<div class="f"><label class="lab" for="i_${f}">${lab}</label><input type="${o.num ? 'number' : 'text'}" id="i_${f}" data-f="${f}" ${o.money ? 'data-money="1"' : ''} inputmode="numeric" value="${esc(o.money && st[f] ? thus(tala(st[f])) : st[f])}" placeholder="${o.ph || ''}">${o.hint !== undefined ? `<div class="hint" id="h_${f}">${o.hint}</div>` : ''}</div>`;
+const segdu = t => `<p class="say"><b>Segðu</b>${t}</p>`;
+
+/* ================= SKREF ================= */
+const SKREF = [
+{ id: 'kynning', nafn: 'Kynning', titill: 'Byrjum á grunninum',
+  html: c => segdu('Takk fyrir að gefa þér tíma. Áður en ég mæli með einhverju langar mig að skilja stöðuna þína. Þetta tekur um korter og þú ræður ferðinni.') +
+    `<p class="why">Kennitalan gefur aldur, sem ræður mestu um verð og hvaða vörur standa til boða.</p>` +
+    inp('kt', 'Kennitala', { ph: '000000-0000', hint: '' }) + (c.k.aldur === undefined ? inp('aldurInn', 'Eða aldur', { num: 1 }) : ''),
+  klart: c => c.aldur !== null },
+{ id: 'fjolsk', nafn: 'Fjölskylda', titill: 'Fjölskyldan',
+  html: c => segdu('Segðu mér aðeins frá fjölskyldunni. Ertu í sambúð eða gift(ur)? Eru börn á heimilinu?') +
+    seg('hjusk', [['einhl', 'Einhleyp(ur)'], ['sambud', 'Í sambúð'], ['gift', 'Gift(ur)']], 'Hjúskaparstaða') +
+    `<div class="g2"><div class="f"><span class="lab">Börn á framfæri</span><div class="step"><button type="button" data-born="-1" aria-label="Fækka">−</button><output>${st.born}</output><button type="button" data-born="1" aria-label="Fjölga">+</button></div></div>` +
+    (st.born ? inp('yngsta', 'Aldur yngsta barns', { num: 1 }) : '') + '</div>',
+  klart: () => st.hjusk !== null },
+{ id: 'heimili', nafn: 'Heimili', titill: 'Heimilið',
+  html: c => segdu('Býrðu í eigin húsnæði? Ef ég má spyrja, hvað eru eftirstöðvar lánanna um það bil?') +
+    `<p class="why">Skuldirnar eru stærsti hluti líftryggingarþarfarinnar.</p>` +
+    jn('husn', 'Á húsnæði með lánum') + (st.husn ? inp('lan', 'Eftirstöðvar lána, kr.', { money: 1, ph: 't.d. 45.000.000' }) : '') +
+    (st.husn === false ? jn('fyrstu', 'Stefnir á fyrstu íbúðarkaup') : ''),
+  klart: () => st.husn !== null },
+{ id: 'vinna', nafn: 'Vinna', titill: 'Vinna og laun',
+  html: c => segdu('Við hvað starfar þú, og hver eru mánaðarlaunin um það bil fyrir skatt? Ég þarf það til að reikna hvað þarf að tryggja.') +
+    seg('starf', Object.entries(ST), 'Staða') + inp('laun', 'Mánaðarlaun fyrir skatt, kr.', { money: 1, ph: 't.d. 650.000' }) +
+    (st.starf === 'launth' ? jn('asi', 'Í stéttarfélagi innan ASÍ/SA') : ''),
+  klart: () => st.starf !== null },
+{ id: 'nuna', nafn: 'Það sem er til', titill: 'Það sem er til fyrir',
+  html: c => segdu('Ertu nú þegar með séreignarsparnað eða líftryggingu einhvers staðar, til dæmis í gegnum vinnuna eða bankann?') +
+    jn('vls', 'Er með viðbótarlífeyrissparnað') + inp('lifFyrir', 'Líftrygging sem er til fyrir, kr. (0 ef engin)', { money: 1, ph: '0' }) +
+    `<div class="g2">${jn('flytja', 'Stefnir á að flytja út')}${seg('ekkiEES', [[false, 'Já'], [true, 'Nei']], 'Ríkisborgari EES/UK eða ótímabundið dvalarleyfi')}</div>`,
+  klart: () => st.vls !== null },
+{ id: 'tharfir', nafn: 'Þarfir', titill: 'Það sem ég heyri',
+  html: c => {
+    const L = lifUpph(c), n = [];
+    if (c.framf) n.push(['Ef þú fellur frá', `${c.born ? `${c.born} ${c.born === 1 ? 'barn' : 'börn'}` : 'Maki'}${c.born && c.hjusk !== 'einhl' ? ' og maki' : ''} ${c.born || c.hjusk === 'einhl' ? 'missa' : 'missir'} ${c.laun ? kr(c.laun) + ' á mánuði' : 'tekjurnar þínar'}${c.lan ? ' og sitja eftir með ' + kr(c.lan) + ' í lánum' : ''}.`]);
+    else if (c.lan) n.push(['Ef þú fellur frá', `${kr(c.lan)} í lánum falla á dánarbúið.`]);
+    if (c.tekjur && c.aldur < 67) n.push(['Við starfslok', 'Skyldulífeyrir og TR eiga að skila um 72% af meðallaunum starfsævinnar, og það er ef greitt er í 40 ár. Bilið þarf að brúa.']);
+    if (c.born && c.yngsta < 18) n.push(['Börnin', 'Sparnaður sem byrjar snemma verður upphaf að lífeyrissparnaði þeirra.']);
+    const { ok } = rodun(c);
+    const spurn = c.framf ? `Má ég spyrja spurningar sem allir þurfa að velta fyrir sér: hvað gerist fjárhagslega hjá ${c.born ? 'fjölskyldunni' : 'makanum'} ef þú fellur frá?` : 'Hvað viltu að gerist með skuldir og útför ef eitthvað kemur fyrir? Og hvernig viltu hafa það þegar þú hættir að vinna?';
+    return segdu(spurn) + `<ul class="need">${n.map(([a, b]) => `<li><b>${a}</b>${esc(b)}</li>`).join('') || '<li>Fáar skuldbindingar. Sparnaður getur verið aðalumræðuefnið.</li>'}</ul>` +
+      `<span class="lab">Röðin sem ég myndi ræða vörurnar í</span>` +
+      ok.filter(x => x.s >= 35).map((x, i) => `<div class="prod${i ? '' : ' top1'}"><div class="ph"><h3>${esc(x.v.nafn)}</h3><span>${stig(x.s)}</span></div><ul>${x.af.slice(0, 2).map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`).join('') +
+      `<p class="why">Heilsa er ekki metin enn. Hún kemur fyrst inn þegar líftrygging er rædd.</p>`;
+  }, klart: () => true },
+{ id: 'lif', nafn: 'Líftrygging', titill: 'Líftrygging: hvað þarf að tryggja?',
+  html: c => {
+    if (c.aldur < 18 || c.aldur > 75) return `<p>Líftrygging gildir fyrir 18–75 ára, svo hún á ekki við hér. Haltu áfram í sparnað.</p>`;
+    const L = lifUpph(c);
+    let h = segdu(c.framf ? `Ef við setjum þetta upp: ${c.lan ? 'lánin greidd, ' : ''}fjölskyldan fær ${st.hlutf}% af laununum þínum í ${L.ar} ár og útförin er greidd. Það gera um ${evr(L.eur)}.` : `Lítil líftrygging tryggir að ${c.lan ? 'skuldir og ' : ''}útför falli ekki á aðstandendur.`) +
+      `<div id="live">${lifLive(c)}</div>` +
+      `<div class="ass"><label>Ár framfærslu<input type="number" data-f="ar" min="0" max="40" value="${L.ar}"></label><label>% af launum<input type="number" data-f="hlutf" min="0" max="100" value="${st.hlutf}"></label><label>Útför, kr.<input type="text" data-f="utfor" data-money="1" inputmode="numeric" value="${thus(st.utfor)}"></label><label>Gengi evru<input type="number" data-f="gengi" min="50" max="400" value="${st.gengi}"></label></div>` +
+      seg('lifAhugi', [['ja', 'Vill skoða'], ['seinna', 'Seinna'], ['nei', 'Hefur ekki áhuga']], 'Viðbrögð viðskiptavinar');
+    if (st.lifAhugi === 'ja') {
+      h += `<div class="box">` + segdu('Til að finna réttu trygginguna þarf ég að spyrja nokkurra heilsuspurninga. Svörin fara bara inn í umsóknina.') +
+        jn('nikotin', 'Nikótín síðustu 12 mánuði (líka veip og púðar)') +
+        seg('heilsa', [['gott', 'Ekkert sérstakt'], ['sumt', 'Bakflæði, blóðþrýstingur, ADHD lyf'], ['alv', 'Sykursýki, þunglyndislyf, vímuefnameðferð']], 'Lyf eða greiningar') +
+        jn('haetta', 'Hættulegt starf eða sport') +
+        `<div class="g2">${inp('haed', 'Hæð, cm (valkvætt)', { num: 1 })}${inp('thyngd', 'Þyngd, kg (valkvætt)', { num: 1 })}</div>` +
+        `<div id="verdict">${verdict(c)}</div></div>`;
+    }
+    return h;
+  }, klart: () => true },
+{ id: 'sparn', nafn: 'Sparnaður', titill: 'Sparnaður og lífeyrir',
+  html: c => {
+    const { ok } = rodun(c);
+    const sp = ok.filter(x => ['vls', 'tilgr', 'renten', 'barn'].includes(x.v.id));
+    if (!sp.length) return '<p>Engin sparnaðarvara á við miðað við svörin.</p>';
+    return segdu(c.tekjur && c.starf === 'launth' && !c.vls ? 'Vissir þú að ef þú ert ekki með viðbótarlífeyri ertu að afþakka 2% launahækkun frá vinnuveitandanum?' : 'Skoðum hvernig þú byggir upp sparnað sem þú átt sjálf(ur) og erfist.') +
+      sp.map(x => `<div class="prod"><div class="ph"><h3>${esc(x.v.nafn)}</h3><span>${stig(x.s)}</span></div><ul>${x.af.slice(0, 3).map(a => `<li>${esc(a)}</li>`).join('')}${x.ath.slice(0, 2).map(a => `<li class="w">${esc(a)}</li>`).join('')}</ul>` +
+        `<div style="margin-top:10px">${upphVal(x.v.id, c)}</div>` +
+        `<div style="margin-top:8px" class="seg">${[['ja', 'Áhugi'], ['kannski', 'Kannski'], ['nei', 'Nei']].map(([v, t]) => `<button type="button" data-ahugi="${x.v.id}" data-v="${v}" aria-pressed="${st.ahugi[x.v.id] === v}">${t}</button>`).join('')}</div></div>`).join('');
+  }, klart: () => true },
+{ id: 'samant', nafn: 'Samantekt', titill: 'Samantekt og næstu skref',
+  html: c => segdu('Ef ég tek saman það sem við fórum yfir…') + `<div id="sam">${samantekt(c).html}</div>` +
+    `<div class="nav" style="justify-content:flex-start"><button type="button" class="btn main" id="copy">Afrita samantekt</button><button type="button" class="btn" id="reset">Nýr viðskiptavinur</button></div>`,
+  klart: () => true }
+];
+
+function lifLive(c) {
+  const L = lifUpph(c);
+  return `<div class="big">${evr(L.eur)}</div><div class="bigsub">Ráðlögð líftryggingarfjárhæð, um ${kr(L.eur * st.gengi)}</div>
+    <div class="calc"><span>Eftirstöðvar lána</span><span class="n">${kr(c.lan)}</span>
+    <span>Tekjur: ${kr(c.laun * 12)} × ${st.hlutf}% × ${L.ar} ár</span><span class="n">${kr(L.tekj)}</span>
+    <span>Útför</span><span class="n">${kr(st.utfor)}</span>
+    ${c.lifFyrir ? `<span>Frádregið: líftrygging sem er til</span><span class="n">−${kr(c.lifFyrir)}</span>` : ''}
+    <span class="tot">Þörf (námundað upp í 5.000 €, lágmark 25.000 €)</span><span class="n tot">${kr(L.netto)}</span></div>
+    <p class="why">${L.sjalfgAr && c.born ? `Ár framfærslu: allt að 5 ár, eða þar til yngsta barn verður 18 ára. Aðlagaðu að óskum viðskiptavinar. ` : ''}Lífeyrissjóður greiðir maka- og barnalífeyri sem getur lækkað þörfina.${L.skodun ? ' Fjárhæðin kallar á læknisskoðun.' : ''}</p>`;
+}
+
+function verdict(c) {
+  if (st.nikotin === null || st.heilsa === null || st.haetta === null) return '<p class="why">Svaraðu heilsuspurningunum til að sjá hvor leiðin hentar.</p>';
+  const L = rodun(c).ok, lif = L.find(x => x.v.id === 'lif'), leb = L.find(x => x.v.id === 'leben');
+  const best = !lif ? leb : !leb ? lif : (leb.s > lif.s ? leb : lif);
+  if (!best) return '';
+  return `<div class="verdict"><h3>Mæli með: ${esc(best.v.nafn)}</h3><ul>${best.af.slice(0, 3).map(a => `<li>${esc(a)}</li>`).join('')}${best.ath.slice(0, 3).map(a => `<li class="w">${esc(a)}</li>`).join('')}${c.ofthung ? '<li class="w">Þyngd yfir viðmiði (hæð − 100 + 20): búast má við álagi á iðgjald.</li>' : ''}</ul></div>`;
+}
+
+const UPPH = { renten: [10000, 20000, 30000], barn: [5000, 10000, 15000] };
+function upphVal(id, c) {
+  if (id === 'vls') return c.laun ? `<b>${kr(c.laun * (c.starf === 'launth' ? .06 : .04))} á mánuði</b> <span class="why">(${c.starf === 'launth' ? '4% eigið + 2% mótframlag' : '4% af launum'})</span>` : '';
+  if (id === 'tilgr') return c.laun ? `<b>${kr(c.laun * .035)} á mánuði</b> <span class="why">(3,5% af launum, úr samtryggingu)</span>` : '';
+  const v = st.upph[id] ?? UPPH[id][1];
+  const ar = id === 'barn' && c.born && c.yngsta < 18 ? 18 - c.yngsta : null;
+  return `<span class="lab">Mánaðarleg upphæð${id === 'barn' ? ' á barn' : ''}</span><div class="seg">${UPPH[id].map(u => `<button type="button" data-upph="${id}" data-v="${u}" aria-pressed="${v === u}">${kr(u)}</button>`).join('')}</div>` +
+    (ar ? `<div class="hint">${ar} ár til 18 ára aldurs: ${kr(v * 12 * ar)} greitt inn, þar af 60–90% tryggt.</div>` : '<div class="hint">Iðgjald er fast í evrum og hækka má um 20% á ári.</div>');
+}
+
+function samantekt(c) {
+  const { ok } = rodun(c), L = lifUpph(c), lin = [], txt = [];
+  const lifR = ok.filter(x => x.v.id === 'lif' || x.v.id === 'leben').sort((a, b) => b.s - a.s)[0];
+  if (lifR && st.lifAhugi) lin.push([lifR.v.nafn, `${evr(L.eur)} (um ${kr(L.eur * st.gengi)})`, { ja: 'Vill skoða', seinna: 'Seinna', nei: 'Ekki áhugi' }[st.lifAhugi]]);
+  for (const x of ok) if (st.ahugi[x.v.id] && st.ahugi[x.v.id] !== 'nei') {
+    const u = x.v.id === 'vls' ? kr(c.laun * (c.starf === 'launth' ? .06 : .04)) + '/mán.' : x.v.id === 'tilgr' ? kr(c.laun * .035) + '/mán.' : kr(st.upph[x.v.id] ?? UPPH[x.v.id][1]) + '/mán.' + (x.v.id === 'barn' && c.born > 1 ? ` × ${c.born} börn` : '');
+    lin.push([x.v.nafn, u, st.ahugi[x.v.id] === 'ja' ? 'Áhugi' : 'Kannski']);
+  }
+  const nx = [];
+  if (st.lifAhugi === 'ja' && c.hjusk === 'sambud') nx.push('Tilnefna maka sem rétthafa með nafni og kennitölu.');
+  if (st.lifAhugi === 'ja') nx.push('Fylla út heilsufarsblað. Trygging tekur gildi fyrsta dag þarnæsta mánaðar.');
+  if (st.ahugi.vls === 'ja' && c.vls) nx.push('Segja upp fyrri vörsluaðila (2 mánaða frestur) og undirbúa viðskiptavin undir símtal þaðan.');
+  if (st.ahugi.vls === 'ja') nx.push('Fara yfir uppsagnarvirði í tilboðskerfinu.');
+  if (st.ahugi.tilgr === 'ja') nx.push('Viðskiptavinur óskar eftir ráðstöfun á mínum síðum lífeyrissjóðsins.');
+  if (!nx.length) nx.push('Bóka eftirfylgnisamtal.');
+  const html = (lin.length ? `<div class="calc" style="max-width:none">${lin.map(([a, b, d]) => `<span><b>${esc(a)}</b> · ${esc(d)}</span><span class="n">${esc(b)}</span>`).join('')}</div>` : '<p class="why">Engar vörur merktar enn. Merktu áhuga í skrefunum á undan.</p>') +
+    `<span class="lab">Næstu skref</span><ol>${nx.map(n => `<li>${esc(n)}</li>`).join('')}</ol>`;
+  txt.push(`Söluviðtal ${dags(new Date())}`, minnis(c).join(' · '), '');
+  lin.forEach(([a, b, d]) => txt.push(`- ${a}: ${b} (${d})`));
+  txt.push('', 'Næstu skref:'); nx.forEach(n => txt.push('- ' + n));
+  return { html, txt: txt.join('\n') };
+}
+
+function minnis(c) {
+  const m = [];
+  if (c.aldur !== null) m.push(c.aldur + ' ára');
+  if (st.hjusk) m.push(HJ[st.hjusk]);
+  if (st.hjusk) m.push(c.born ? `${c.born} ${c.born === 1 ? 'barn' : 'börn'}${st.yngsta !== '' ? ', yngsta ' + c.yngsta + ' ára' : ''}` : 'barnlaus');
+  if (st.husn) m.push(c.lan ? kr(c.lan) + ' í lánum' : 'á húsnæði');
+  if (st.starf) m.push(ST[st.starf] + (c.laun ? ', ' + kr(c.laun) + '/mán.' : ''));
+  return m;
+}
+
+/* ================= TEIKNUN ================= */
+function teiknaNote() {
+  const c = vidsk(), m = minnis(c);
+  let h = '<h2>Minnisblað</h2>' + (m.length ? `<dl>${m.map(x => `<dt>·</dt><dd>${esc(x)}</dd>`).join('')}</dl>` : '<p class="empty">Fyllist út eftir því sem viðtalinu miðar.</p>');
+  if (c.aldur !== null && st.starf) {
+    const { ok } = rodun(c);
+    h += `<h3>Stefnir í</h3><ol>${ok.filter(x => x.s >= 55).slice(0, 3).map(x => `<li>${esc(x.v.nafn)}</li>`).join('') || '<li>Ekkert afgerandi</li>'}</ol>`;
+    if (skref >= 5 && c.aldur >= 18 && c.aldur <= 75) h += `<h3>Líftrygging</h3><p style="margin:0">${evr(lifUpph(c).eur)}</p>`;
+  }
+  h += '<p class="priv">Ekkert er vistað eða sent. Allt hverfur þegar glugganum er lokað.</p>';
+  $('note').innerHTML = h;
+}
+
+let fyrraSkref = -1;
+function teikna(fokus) {
+  const nyttSkref = fyrraSkref !== skref; fyrraSkref = skref;
+  const c = vidsk(), S = SKREF[skref];
+  $('rail').innerHTML = SKREF.map((s, i) => `<button type="button" data-go="${i}" class="${i < skref ? 'done' : ''}" ${i === skref ? 'aria-current="step"' : ''}>${s.nafn}</button>`).join('');
+  $('q').innerHTML = `<div class="${nyttSkref ? 'fade' : ''}"><h2>${S.titill}</h2>${S.html(c)}<div class="nav">${skref ? '<button type="button" class="btn" data-go="-1">Til baka</button>' : '<span></span>'}${skref < SKREF.length - 1 ? `<button type="button" class="btn main" data-go="+1" ${S.klart(c) ? '' : 'disabled'}>Áfram</button>` : ''}</div></div>`;
+  ktHint(c);
+  teiknaNote();
+  if (fokus) { const el = $('q').querySelector('input'); if (el && matchMedia('(min-width:861px)').matches) el.focus(); }
+  const ar = $('rail').querySelector('[aria-current]'); if (ar) ar.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function ktHint(c) {
+  const h = $('h_kt'); if (!h) return;
+  const k = c.k; h.classList.toggle('bad', !!k.villa);
+  h.textContent = k.villa || (k.fyrirt ? 'Þetta er kennitala fyrirtækis. Fyrirtækjavörur koma síðar.' : k.tomt ? 'Má sleppa og slá inn aldur.' : `Fædd(ur) ${k.fd}, ${k.aldur} ára.`);
+}
+
+/* ================= ATBURÐIR ================= */
+const parse = v => v === 'true' ? true : v === 'false' ? false : v;
+$('q').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.set) { st[b.dataset.set] = parse(b.dataset.v); if (b.dataset.set === 'husn' && !st.husn) st.lan = ''; teikna(); }
+  else if (b.dataset.born) { st.born = Math.max(0, Math.min(12, st.born + +b.dataset.born)); st.ar = null; teikna(); }
+  else if (b.dataset.ahugi) { st.ahugi[b.dataset.ahugi] = b.dataset.v; teikna(); }
+  else if (b.dataset.upph) { st.upph[b.dataset.upph] = +b.dataset.v; teikna(); }
+  else if (b.id === 'reset') { st = NY(); skref = 0; teikna(true); }
+  else if (b.id === 'copy') afrita();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  const g = b.dataset.go; skref = g === '+1' ? skref + 1 : g === '-1' ? skref - 1 : +g;
+  skref = Math.max(0, Math.min(SKREF.length - 1, skref)); teikna(true); window.scrollTo({ top: 0 });
+});
+$('q').addEventListener('input', e => {
+  const i = e.target, f = i.dataset.f; if (!f) return;
+  if (f === 'kt') { const d = i.value.replace(/\D/g, '').slice(0, 10); i.value = d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; }
+  if (i.dataset.money) { const d = i.value.replace(/\D/g, ''); i.value = d ? thus(+d) : ''; }
+  st[f] = ['hlutf', 'gengi'].includes(f) ? +i.value || 0 : f === 'utfor' ? tala(i.value) : i.value;
+  const c = vidsk();
+  if (f === 'kt') { const harAldur = c.k.aldur !== undefined, varAldur = !!$('i_aldurInn'); if (harAldur === varAldur) { teikna(); const k = $('i_kt'); k.focus(); k.setSelectionRange(k.value.length, k.value.length); return; } }
+  if ($('live')) $('live').innerHTML = lifLive(c);
+  if ($('verdict')) $('verdict').innerHTML = verdict(c);
+  ktHint(c);
+  const fram = $('q').querySelector('[data-go="+1"]'); if (fram) fram.disabled = !SKREF[skref].klart(c);
+  teiknaNote();
+});
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { const f = $('q').querySelector('[data-go="+1"]'); if (f && !f.disabled) f.click(); } });
+
+async function afrita() {
+  const tx = samantekt(vidsk()).txt; let tokst = false;
+  try { await navigator.clipboard.writeText(tx); tokst = true; } catch (_) {
+    const ta = document.createElement('textarea'); ta.value = tx; document.body.appendChild(ta); ta.select();
+    try { tokst = document.execCommand('copy'); } catch (__) {} ta.remove();
+  }
+  const to = $('toast'); to.textContent = tokst ? 'Samantekt afrituð' : 'Tókst ekki að afrita'; to.classList.add('on'); setTimeout(() => to.classList.remove('on'), 1600);
+}
+
+teikna();
+}
+</script>
+</body>
+</html>
