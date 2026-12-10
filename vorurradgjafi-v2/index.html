@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Söluviðtal TMÍ</title>
-<meta name="claude:search" content="Leiðsögn í söluviðtali fyrir tryggingaráðgjafa: forritið spyr eina spurningu í einu, stingur upp á orðalagi og byggir upp þarfagreiningu viðskiptavinar. Reiknar ráðlagða líftryggingarfjárhæð og upphæðir í lífeyris- og barnasparnað og spyr um heilsu aðeins þegar líftrygging er komin á dagskrá. Endar á samantekt sem má afrita. Líkist viðtalsforriti eða handriti með minnisblaði til hliðar.">
+<meta name="claude:search" content="Leiðsögn í söluviðtali fyrir tryggingaráðgjafa: forritið spyr eina spurningu í einu, stingur upp á orðalagi og byggir upp þarfagreiningu viðskiptavinar. Reiknar ráðlagða líftryggingarfjárhæð og upphæðir í lífeyris- og barnasparnað og spyr um heilsu aðeins þegar líftrygging er komin á dagskrá. Styður einn viðskiptavin eða par, með laun og tillögur fyrir hvort um sig. Endar á samantekt sem má afrita. Líkist viðtalsforriti eða handriti með minnisblaði til hliðar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -79,6 +79,12 @@ input:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var
 .note h3{font-size:16px;margin:16px 0 6px}
 .note ol{margin:0;padding-left:20px;font-size:15px}
 .note .empty{color:var(--mute);font-size:15px}
+.tvo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 24px}
+.mann{margin-bottom:8px}
+.mann>h3{font-size:20px;margin:4px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+.lifm{border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+.lifm>h3{border:0;padding:0}
+.note dl+h3,.note h3{margin-top:14px}
 .priv{font-size:13px;color:var(--mute);margin-top:16px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--blue);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
@@ -271,10 +277,10 @@ function lesaKt(raw) {
 
 
 /* ================= STAÐA ================= */
-const NY = () => ({ kt: '', aldurInn: '', hjusk: null, born: 0, yngsta: '', husn: null, lan: '', fyrstu: false, starf: null, laun: '', asi: null,
-  vls: null, lifFyrir: '', flytja: false, ekkiEES: false,
-  lifAhugi: null, nikotin: null, heilsa: null, haetta: null, haed: '', thyngd: '',
-  ar: null, hlutf: 60, utfor: 1500000, gengi: 145, ahugi: {}, upph: {} });
+const NYP = () => ({ nafn: '', kt: '', aldurInn: '', starf: null, laun: '', asi: null, vls: null, lifFyrir: '',
+  lifAhugi: null, nikotin: null, heilsa: null, haetta: null, haed: '', thyngd: '', ahugi: {}, upph: {} });
+const NY = () => ({ par: false, p: [NYP(), NYP()], hjusk: null, born: 0, yngsta: '', husn: null, lan: '', fyrstu: false,
+  flytja: false, ekkiEES: false, ar: null, hlutf: 60, utfor: 1500000, gengi: 145, ahugiH: {}, upphH: {} });
 let st = NY(), skref = 0;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -282,32 +288,39 @@ const tala = v => +String(v).replace(/\D/g, '') || 0;
 const evr = n => thus(n) + ' €';
 const HJ = { einhl: 'Einhleyp(ur)', sambud: 'Í sambúð', gift: 'Gift(ur)' };
 const ST = { launth: 'Launþegi', sjalfst: 'Sjálfstætt starfandi', nam: 'Í námi', atvl: 'Án vinnu', ororka: 'Á örorku', eftirl: 'Á eftirlaunum' };
+const fjoldi = () => st.par ? 2 : 1;
+const IX = () => st.par ? [0, 1] : [0];
+const nafn = i => st.p[i].nafn.trim() || (st.par ? (i ? 'Maki 2' : 'Maki 1') : 'Viðskiptavinur');
+const SPARN = ['vls', 'tilgr', 'renten'];
 
-function vidsk() {
-  const k = lesaKt(st.kt);
-  const aldur = k.aldur !== undefined ? k.aldur : (st.aldurInn === '' ? null : +st.aldurInn);
-  const laun = tala(st.laun);
-  const c = { aldur, k, hjusk: st.hjusk || 'einhl', born: st.born, yngsta: st.born ? (+st.yngsta || 0) : 0, laun, starf: st.starf || 'launth',
-    asi: !!st.asi, husn: !!st.husn, lan: st.husn ? tala(st.lan) : 0, fyrstu: !!st.fyrstu, vls: !!st.vls, flytja: !!st.flytja, ees: !st.ekkiEES,
-    heilsa: st.heilsa, nikotin: !!st.nikotin, haetta: !!st.haetta, lifFyrir: tala(st.lifFyrir) };
-  const h = tala(st.haed), t = tala(st.thyngd);
+/* lesa og skrifa eftir slóð, t.d. "p1.laun" */
+const fa = path => path.split('.').reduce((o, k) => o[k], st);
+function setja(path, v) { const k = path.split('.'), last = k.pop(); k.reduce((o, x) => o[x], st)[last] = v; }
+
+function vidsk(i) {
+  const P = st.p[i], k = lesaKt(P.kt);
+  const aldur = k.aldur !== undefined ? k.aldur : (P.aldurInn === '' ? null : +P.aldurInn);
+  const laun = tala(P.laun);
+  const c = { i, aldur, k, hjusk: st.hjusk || 'einhl', born: st.born, yngsta: st.born ? (+st.yngsta || 0) : 0, laun, starf: P.starf || 'launth',
+    asi: !!P.asi, husn: !!st.husn, lan: st.husn ? tala(st.lan) : 0, fyrstu: !!st.fyrstu, vls: !!P.vls, flytja: !!st.flytja, ees: !st.ekkiEES,
+    heilsa: P.heilsa, nikotin: !!P.nikotin, haetta: !!P.haetta, lifFyrir: tala(P.lifFyrir) };
+  const h = tala(P.haed), t = tala(P.thyngd);
   c.ofthung = h > 100 && t > h - 100 + 20;
   if (c.ofthung && c.heilsa === 'gott') c.heilsa = 'sumt';
   c.tekjur = laun > 0 && (c.starf === 'launth' || c.starf === 'sjalfst');
   c.framf = c.born > 0 || c.hjusk !== 'einhl';
+  c.makiLaun = st.par ? tala(st.p[1 - i].laun) : 0;
   return c;
 }
 
-/* ---------- ráðlögð líftryggingarfjárhæð ---------- */
+/* ---------- ráðlögð líftryggingarfjárhæð (á mann) ---------- */
 function lifUpph(c) {
   const sjalfgAr = c.born && c.yngsta < 18 ? Math.min(5, 18 - c.yngsta) : c.hjusk !== 'einhl' ? 3 : 0;
   const ar = st.ar === null || st.ar === '' ? sjalfgAr : +st.ar;
   const tekj = c.laun * 12 * (st.hlutf / 100) * ar;
-  const brutto = c.lan + tekj + st.utfor;
-  const netto = Math.max(0, brutto - c.lifFyrir);
+  const netto = Math.max(0, c.lan + tekj + st.utfor - c.lifFyrir);
   const eur = Math.max(25000, Math.ceil(netto / (st.gengi || 145) / 5000) * 5000);
-  const skodun = eur > (c.aldur >= 50 ? 100000 : 400000);
-  return { ar, sjalfgAr, tekj, brutto, netto, eur, skodun };
+  return { ar, sjalfgAr, tekj, netto, eur, skodun: eur > (c.aldur >= 50 ? 100000 : 400000) };
 }
 
 function rodun(c) {
@@ -316,88 +329,117 @@ function rodun(c) {
   ok.sort((a, b) => b.s - a.s);
   return { ok, burt };
 }
+/* barnasparnaður er fyrir heimilið: metinn út frá þeim sem hefur hærri laun */
+function barnHeimili() {
+  const cs = IX().map(vidsk).sort((a, b) => b.laun - a.laun);
+  return rodun(cs[0]).ok.find(x => x.v.id === 'barn');
+}
 const stig = s => s >= 75 ? 'Hentar mjög vel' : s >= 55 ? 'Hentar vel' : s >= 35 ? 'Vert að skoða' : 'Síður við hæfi';
 
 /* ---------- smáhlutir ---------- */
 const seg = (f, opts, lab) => `<div class="f">${lab ? `<span class="lab">${lab}</span>` : ''}<div class="seg">${opts.map(([v, t]) =>
-  `<button type="button" data-set="${f}" data-v="${v}" aria-pressed="${String(st[f]) === String(v)}">${t}</button>`).join('')}</div></div>`;
+  `<button type="button" data-set="${f}" data-v="${v}" aria-pressed="${String(fa(f)) === String(v)}">${t}</button>`).join('')}</div></div>`;
 const jn = (f, lab) => seg(f, [[true, 'Já'], [false, 'Nei']], lab);
-const inp = (f, lab, o = {}) => `<div class="f"><label class="lab" for="i_${f}">${lab}</label><input type="${o.num ? 'number' : 'text'}" id="i_${f}" data-f="${f}" ${o.money ? 'data-money="1"' : ''} inputmode="numeric" value="${esc(o.money && st[f] ? thus(tala(st[f])) : st[f])}" placeholder="${o.ph || ''}">${o.hint !== undefined ? `<div class="hint" id="h_${f}">${o.hint}</div>` : ''}</div>`;
+const idf = f => 'i_' + f.replaceAll('.', '_');
+const inp = (f, lab, o = {}) => { const v = fa(f); return `<div class="f"><label class="lab" for="${idf(f)}">${lab}</label><input type="${o.num ? 'number' : 'text'}" id="${idf(f)}" data-f="${f}" ${o.money ? 'data-money="1"' : ''} ${o.txt ? '' : 'inputmode="numeric"'} value="${esc(o.money && v ? thus(tala(v)) : v)}" placeholder="${o.ph || ''}">${o.hint !== undefined ? `<div class="hint" id="h_${f.replaceAll('.', '_')}">${o.hint}</div>` : ''}</div>`; };
 const segdu = t => `<p class="say"><b>Segðu</b>${t}</p>`;
+const mann = (i, html) => st.par ? `<div class="mann"><h3>${esc(nafn(i))}</h3>${html}</div>` : html;
+const hvert = fn => `<div class="${st.par ? 'tvo' : ''}">${IX().map(i => mann(i, fn(i))).join('')}</div>`;
+const thu = (eintala, flt) => st.par ? flt : eintala;
 
 /* ================= SKREF ================= */
 const SKREF = [
 { id: 'kynning', nafn: 'Kynning', titill: 'Byrjum á grunninum',
-  html: c => segdu('Takk fyrir að gefa þér tíma. Áður en ég mæli með einhverju langar mig að skilja stöðuna þína. Þetta tekur um korter og þú ræður ferðinni.') +
-    `<p class="why">Kennitalan gefur aldur, sem ræður mestu um verð og hvaða vörur standa til boða.</p>` +
-    inp('kt', 'Kennitala', { ph: '000000-0000', hint: '' }) + (c.k.aldur === undefined ? inp('aldurInn', 'Eða aldur', { num: 1 }) : ''),
-  klart: c => c.aldur !== null },
+  html: () => segdu(thu('Takk fyrir að gefa þér tíma. Áður en ég mæli með einhverju langar mig að skilja stöðuna þína. Þetta tekur um korter og þú ræður ferðinni.',
+      'Takk fyrir að gefa ykkur tíma. Við förum yfir stöðuna hjá ykkur báðum, því það sem hentar öðru ykkar hefur áhrif á hitt. Þetta tekur um 20 mínútur.')) +
+    seg('par', [[false, 'Einn'], [true, 'Par']], 'Hverjir eru í viðtalinu?') +
+    `<p class="why">Kennitalan gefur aldur, sem ræður mestu um verð og hvaða vörur standa til boða. Nöfnin eru bara til að merkja dálkana.</p>` +
+    hvert(i => (st.par ? inp(`p.${i}.nafn`, 'Fornafn (valkvætt)', { txt: 1 }) : '') + inp(`p.${i}.kt`, 'Kennitala', { ph: '000000-0000', hint: '' }) +
+      (vidsk(i).k.aldur === undefined ? inp(`p.${i}.aldurInn`, 'Eða aldur', { num: 1 }) : '')),
+  klart: () => IX().every(i => vidsk(i).aldur !== null) },
 { id: 'fjolsk', nafn: 'Fjölskylda', titill: 'Fjölskyldan',
-  html: c => segdu('Segðu mér aðeins frá fjölskyldunni. Ertu í sambúð eða gift(ur)? Eru börn á heimilinu?') +
-    seg('hjusk', [['einhl', 'Einhleyp(ur)'], ['sambud', 'Í sambúð'], ['gift', 'Gift(ur)']], 'Hjúskaparstaða') +
+  html: () => segdu(thu('Segðu mér aðeins frá fjölskyldunni. Ertu í sambúð eða gift(ur)? Eru börn á heimilinu?', 'Eruð þið gift eða í sambúð? Og hvað eru börnin mörg og gömul?')) +
+    seg('hjusk', st.par ? [['sambud', 'Í sambúð'], ['gift', 'Gift']] : [['einhl', 'Einhleyp(ur)'], ['sambud', 'Í sambúð'], ['gift', 'Gift(ur)']], 'Hjúskaparstaða') +
     `<div class="g2"><div class="f"><span class="lab">Börn á framfæri</span><div class="step"><button type="button" data-born="-1" aria-label="Fækka">−</button><output>${st.born}</output><button type="button" data-born="1" aria-label="Fjölga">+</button></div></div>` +
     (st.born ? inp('yngsta', 'Aldur yngsta barns', { num: 1 }) : '') + '</div>',
   klart: () => st.hjusk !== null },
 { id: 'heimili', nafn: 'Heimili', titill: 'Heimilið',
-  html: c => segdu('Býrðu í eigin húsnæði? Ef ég má spyrja, hvað eru eftirstöðvar lánanna um það bil?') +
-    `<p class="why">Skuldirnar eru stærsti hluti líftryggingarþarfarinnar.</p>` +
+  html: () => segdu(thu('Býrðu í eigin húsnæði? Ef ég má spyrja, hvað eru eftirstöðvar lánanna um það bil?', 'Búið þið í eigin húsnæði? Hvað eru eftirstöðvar lánanna um það bil?')) +
+    `<p class="why">Skuldirnar eru stærsti hluti líftryggingarþarfarinnar.${st.par ? ' Hjá pari er hvort um sig tryggt fyrir öllum lánunum, því hitt situr uppi með þau.' : ''}</p>` +
     jn('husn', 'Á húsnæði með lánum') + (st.husn ? inp('lan', 'Eftirstöðvar lána, kr.', { money: 1, ph: 't.d. 45.000.000' }) : '') +
     (st.husn === false ? jn('fyrstu', 'Stefnir á fyrstu íbúðarkaup') : ''),
   klart: () => st.husn !== null },
 { id: 'vinna', nafn: 'Vinna', titill: 'Vinna og laun',
-  html: c => segdu('Við hvað starfar þú, og hver eru mánaðarlaunin um það bil fyrir skatt? Ég þarf það til að reikna hvað þarf að tryggja.') +
-    seg('starf', Object.entries(ST), 'Staða') + inp('laun', 'Mánaðarlaun fyrir skatt, kr.', { money: 1, ph: 't.d. 650.000' }) +
-    (st.starf === 'launth' ? jn('asi', 'Í stéttarfélagi innan ASÍ/SA') : ''),
-  klart: () => st.starf !== null },
+  html: () => segdu(thu('Við hvað starfar þú, og hver eru mánaðarlaunin um það bil fyrir skatt? Ég þarf það til að reikna hvað þarf að tryggja.',
+      'Við hvað starfið þið, og hver eru mánaðarlaun hvors um sig fyrir skatt? Ég held þeim aðskildum, því tryggingin bætir upp laun þess sem fellur frá.')) +
+    hvert(i => seg(`p.${i}.starf`, Object.entries(ST), 'Staða') + inp(`p.${i}.laun`, 'Mánaðarlaun fyrir skatt, kr.', { money: 1, ph: 't.d. 650.000' }) +
+      (st.p[i].starf === 'launth' ? jn(`p.${i}.asi`, 'Í stéttarfélagi innan ASÍ/SA') : '')),
+  klart: () => IX().every(i => st.p[i].starf !== null) },
 { id: 'nuna', nafn: 'Það sem er til', titill: 'Það sem er til fyrir',
-  html: c => segdu('Ertu nú þegar með séreignarsparnað eða líftryggingu einhvers staðar, til dæmis í gegnum vinnuna eða bankann?') +
-    jn('vls', 'Er með viðbótarlífeyrissparnað') + inp('lifFyrir', 'Líftrygging sem er til fyrir, kr. (0 ef engin)', { money: 1, ph: '0' }) +
-    `<div class="g2">${jn('flytja', 'Stefnir á að flytja út')}${seg('ekkiEES', [[false, 'Já'], [true, 'Nei']], 'Ríkisborgari EES/UK eða ótímabundið dvalarleyfi')}</div>`,
-  klart: () => st.vls !== null },
+  html: () => segdu(thu('Ertu nú þegar með séreignarsparnað eða líftryggingu einhvers staðar, til dæmis í gegnum vinnuna eða bankann?', 'Eruð þið nú þegar með séreignarsparnað eða líftryggingar einhvers staðar?')) +
+    hvert(i => jn(`p.${i}.vls`, 'Er með viðbótarlífeyrissparnað') + inp(`p.${i}.lifFyrir`, 'Líftrygging sem er til fyrir, kr.', { money: 1, ph: '0' })) +
+    `<div class="g2">${jn('flytja', thu('Stefnir á að flytja út', 'Stefna á að flytja út'))}${seg('ekkiEES', [[false, 'Já'], [true, 'Nei']], 'Ríkisborgari EES/UK eða ótímabundið dvalarleyfi')}</div>`,
+  klart: () => IX().every(i => st.p[i].vls !== null) },
 { id: 'tharfir', nafn: 'Þarfir', titill: 'Það sem ég heyri',
-  html: c => {
-    const L = lifUpph(c), n = [];
-    if (c.framf) n.push(['Ef þú fellur frá', `${c.born ? `${c.born} ${c.born === 1 ? 'barn' : 'börn'}` : 'Maki'}${c.born && c.hjusk !== 'einhl' ? ' og maki' : ''} ${c.born || c.hjusk === 'einhl' ? 'missa' : 'missir'} ${c.laun ? kr(c.laun) + ' á mánuði' : 'tekjurnar þínar'}${c.lan ? ' og sitja eftir með ' + kr(c.lan) + ' í lánum' : ''}.`]);
-    else if (c.lan) n.push(['Ef þú fellur frá', `${kr(c.lan)} í lánum falla á dánarbúið.`]);
-    if (c.tekjur && c.aldur < 67) n.push(['Við starfslok', 'Skyldulífeyrir og TR eiga að skila um 72% af meðallaunum starfsævinnar, og það er ef greitt er í 40 ár. Bilið þarf að brúa.']);
-    if (c.born && c.yngsta < 18) n.push(['Börnin', 'Sparnaður sem byrjar snemma verður upphaf að lífeyrissparnaði þeirra.']);
-    const { ok } = rodun(c);
-    const spurn = c.framf ? `Má ég spyrja spurningar sem allir þurfa að velta fyrir sér: hvað gerist fjárhagslega hjá ${c.born ? 'fjölskyldunni' : 'makanum'} ef þú fellur frá?` : 'Hvað viltu að gerist með skuldir og útför ef eitthvað kemur fyrir? Og hvernig viltu hafa það þegar þú hættir að vinna?';
-    return segdu(spurn) + `<ul class="need">${n.map(([a, b]) => `<li><b>${a}</b>${esc(b)}</li>`).join('') || '<li>Fáar skuldbindingar. Sparnaður getur verið aðalumræðuefnið.</li>'}</ul>` +
-      `<span class="lab">Röðin sem ég myndi ræða vörurnar í</span>` +
-      ok.filter(x => x.s >= 35).map((x, i) => `<div class="prod${i ? '' : ' top1'}"><div class="ph"><h3>${esc(x.v.nafn)}</h3><span>${stig(x.s)}</span></div><ul>${x.af.slice(0, 2).map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`).join('') +
+  html: () => {
+    const c0 = vidsk(0), heim = [];
+    if (c0.tekjur || (st.par && vidsk(1).tekjur)) heim.push(['Við starfslok', 'Skyldulífeyrir og TR eiga að skila um 72% af meðallaunum starfsævinnar, og það er ef greitt er í 40 ár. Bilið þarf að brúa.']);
+    if (c0.born && c0.yngsta < 18) heim.push(['Börnin', 'Sparnaður sem byrjar snemma verður upphaf að lífeyrissparnaði þeirra.']);
+    const spurn = st.par ? 'Má ég spyrja ykkur spurningar sem öll pör ættu að ræða: hvernig stæði hitt ykkar fjárhagslega ef annað félli frá?'
+      : c0.framf ? `Má ég spyrja spurningar sem allir þurfa að velta fyrir sér: hvað gerist fjárhagslega hjá ${c0.born ? 'fjölskyldunni' : 'makanum'} ef þú fellur frá?`
+      : 'Hvað viltu að gerist með skuldir og útför ef eitthvað kemur fyrir? Og hvernig viltu hafa það þegar þú hættir að vinna?';
+    const ef = i => {
+      const c = vidsk(i);
+      if (st.par) return `Heimilið missir ${c.laun ? kr(c.laun) + ' á mánuði' : 'tekjurnar'} og eftir standa ${c.makiLaun ? kr(c.makiLaun) : 'engin laun'}${c.lan ? ' á móti ' + kr(c.lan) + ' í lánum' : ''}${c.born ? ' og ' + c.born + (c.born === 1 ? ' barni' : ' börnum') : ''}.`;
+      if (c.framf) return `${c.born ? `${c.born} ${c.born === 1 ? 'barn' : 'börn'}` : 'Maki'}${c.born && c.hjusk !== 'einhl' ? ' og maki' : ''} ${c.born || c.hjusk === 'einhl' ? 'missa' : 'missir'} ${c.laun ? kr(c.laun) + ' á mánuði' : 'tekjurnar þínar'}${c.lan ? ' og sitja eftir með ' + kr(c.lan) + ' í lánum' : ''}.`;
+      return c.lan ? `${kr(c.lan)} í lánum falla á dánarbúið.` : '';
+    };
+    const listi = i => { const { ok } = rodun(vidsk(i)); return ok.filter(x => x.s >= 35 && !(st.par && x.v.id === 'barn')).map((x, j) =>
+      `<div class="prod${j ? '' : ' top1'}"><div class="ph"><h3>${esc(x.v.nafn)}</h3><span>${stig(x.s)}</span></div><ul>${x.af.slice(0, 2).map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`).join(''); };
+    const b = st.par ? barnHeimili() : null;
+    return segdu(spurn) +
+      `<ul class="need">${IX().map(i => ef(i) ? `<li><b>Ef ${st.par ? esc(nafn(i)) + ' fellur' : 'þú fellur'} frá</b>${esc(ef(i))}</li>` : '').join('')}${heim.map(([a, t]) => `<li><b>${a}</b>${esc(t)}</li>`).join('')}</ul>` +
+      `<span class="lab">Röðin sem ég myndi ræða vörurnar í</span>` + hvert(listi) +
+      (b && b.s >= 35 ? `<span class="lab">Fyrir heimilið</span><div class="prod"><div class="ph"><h3>Barnasparnaður</h3><span>${stig(b.s)}</span></div><ul>${b.af.slice(0, 2).map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>` : '') +
       `<p class="why">Heilsa er ekki metin enn. Hún kemur fyrst inn þegar líftrygging er rædd.</p>`;
   }, klart: () => true },
 { id: 'lif', nafn: 'Líftrygging', titill: 'Líftrygging: hvað þarf að tryggja?',
-  html: c => {
-    if (c.aldur < 18 || c.aldur > 75) return `<p>Líftrygging gildir fyrir 18–75 ára, svo hún á ekki við hér. Haltu áfram í sparnað.</p>`;
-    const L = lifUpph(c);
-    let h = segdu(c.framf ? `Ef við setjum þetta upp: ${c.lan ? 'lánin greidd, ' : ''}fjölskyldan fær ${st.hlutf}% af laununum þínum í ${L.ar} ár og útförin er greidd. Það gera um ${evr(L.eur)}.` : `Lítil líftrygging tryggir að ${c.lan ? 'skuldir og ' : ''}útför falli ekki á aðstandendur.`) +
-      `<div id="live">${lifLive(c)}</div>` +
-      `<div class="ass"><label>Ár framfærslu<input type="number" data-f="ar" min="0" max="40" value="${L.ar}"></label><label>% af launum<input type="number" data-f="hlutf" min="0" max="100" value="${st.hlutf}"></label><label>Útför, kr.<input type="text" data-f="utfor" data-money="1" inputmode="numeric" value="${thus(st.utfor)}"></label><label>Gengi evru<input type="number" data-f="gengi" min="50" max="400" value="${st.gengi}"></label></div>` +
-      seg('lifAhugi', [['ja', 'Vill skoða'], ['seinna', 'Seinna'], ['nei', 'Hefur ekki áhuga']], 'Viðbrögð viðskiptavinar');
-    if (st.lifAhugi === 'ja') {
-      h += `<div class="box">` + segdu('Til að finna réttu trygginguna þarf ég að spyrja nokkurra heilsuspurninga. Svörin fara bara inn í umsóknina.') +
-        jn('nikotin', 'Nikótín síðustu 12 mánuði (líka veip og púðar)') +
-        seg('heilsa', [['gott', 'Ekkert sérstakt'], ['sumt', 'Bakflæði, blóðþrýstingur, ADHD lyf'], ['alv', 'Sykursýki, þunglyndislyf, vímuefnameðferð']], 'Lyf eða greiningar') +
-        jn('haetta', 'Hættulegt starf eða sport') +
-        `<div class="g2">${inp('haed', 'Hæð, cm (valkvætt)', { num: 1 })}${inp('thyngd', 'Þyngd, kg (valkvætt)', { num: 1 })}</div>` +
-        `<div id="verdict">${verdict(c)}</div></div>`;
-    }
+  html: () => {
+    const c0 = vidsk(0), L0 = lifUpph(c0);
+    let h = segdu(st.par ? `Ég reikna þetta fyrir hvort ykkar fyrir sig: ${c0.lan ? 'lánin greidd, ' : ''}hitt fær ${st.hlutf}% af laununum sem tapast í ${L0.ar} ár og útförin er greidd.`
+      : c0.framf ? `Ef við setjum þetta upp: ${c0.lan ? 'lánin greidd, ' : ''}fjölskyldan fær ${st.hlutf}% af laununum þínum í ${L0.ar} ár og útförin er greidd. Það gera um ${evr(L0.eur)}.`
+      : `Lítil líftrygging tryggir að ${c0.lan ? 'skuldir og ' : ''}útför falli ekki á aðstandendur.`) +
+      `<div class="ass"><label>Ár framfærslu<input type="number" data-f="ar" min="0" max="40" value="${L0.ar}"></label><label>% af launum<input type="number" data-f="hlutf" min="0" max="100" value="${st.hlutf}"></label><label>Útför, kr.<input type="text" data-f="utfor" data-money="1" inputmode="numeric" value="${thus(st.utfor)}"></label><label>Gengi evru<input type="number" data-f="gengi" min="50" max="400" value="${st.gengi}"></label></div>`;
+    h += IX().map(i => {
+      const c = vidsk(i);
+      const inn = (c.aldur < 18 || c.aldur > 75) ? `<p>Líftrygging gildir fyrir 18–75 ára, svo hún á ekki við${st.par ? ' hér' : ''}.</p>` :
+        `<div id="live_${i}">${lifLive(c)}</div>` +
+        seg(`p.${i}.lifAhugi`, [['ja', 'Vill skoða'], ['seinna', 'Seinna'], ['nei', 'Hefur ekki áhuga']], 'Viðbrögð') +
+        (st.p[i].lifAhugi === 'ja' ? `<div class="box">` + segdu(`${st.par ? esc(nafn(i)) + ', til' : 'Til'} að finna réttu trygginguna þarf ég að spyrja þig nokkurra heilsuspurninga. Svörin fara bara inn í umsóknina.`) +
+          jn(`p.${i}.nikotin`, 'Nikótín síðustu 12 mánuði (líka veip og púðar)') +
+          seg(`p.${i}.heilsa`, [['gott', 'Ekkert sérstakt'], ['sumt', 'Bakflæði, blóðþrýstingur, ADHD lyf'], ['alv', 'Sykursýki, þunglyndislyf, vímuefnameðferð']], 'Lyf eða greiningar') +
+          jn(`p.${i}.haetta`, 'Hættulegt starf eða sport') +
+          `<div class="g2">${inp(`p.${i}.haed`, 'Hæð, cm (valkvætt)', { num: 1 })}${inp(`p.${i}.thyngd`, 'Þyngd, kg (valkvætt)', { num: 1 })}</div>` +
+          `<div id="verdict_${i}">${verdict(c)}</div></div>` : '');
+      return st.par ? `<div class="mann lifm"><h3>${esc(nafn(i))}</h3>${inn}</div>` : inn;
+    }).join('');
     return h;
   }, klart: () => true },
 { id: 'sparn', nafn: 'Sparnaður', titill: 'Sparnaður og lífeyrir',
-  html: c => {
-    const { ok } = rodun(c);
-    const sp = ok.filter(x => ['vls', 'tilgr', 'renten', 'barn'].includes(x.v.id));
-    if (!sp.length) return '<p>Engin sparnaðarvara á við miðað við svörin.</p>';
-    return segdu(c.tekjur && c.starf === 'launth' && !c.vls ? 'Vissir þú að ef þú ert ekki með viðbótarlífeyri ertu að afþakka 2% launahækkun frá vinnuveitandanum?' : 'Skoðum hvernig þú byggir upp sparnað sem þú átt sjálf(ur) og erfist.') +
-      sp.map(x => `<div class="prod"><div class="ph"><h3>${esc(x.v.nafn)}</h3><span>${stig(x.s)}</span></div><ul>${x.af.slice(0, 3).map(a => `<li>${esc(a)}</li>`).join('')}${x.ath.slice(0, 2).map(a => `<li class="w">${esc(a)}</li>`).join('')}</ul>` +
-        `<div style="margin-top:10px">${upphVal(x.v.id, c)}</div>` +
-        `<div style="margin-top:8px" class="seg">${[['ja', 'Áhugi'], ['kannski', 'Kannski'], ['nei', 'Nei']].map(([v, t]) => `<button type="button" data-ahugi="${x.v.id}" data-v="${v}" aria-pressed="${st.ahugi[x.v.id] === v}">${t}</button>`).join('')}</div></div>`).join('');
+  html: () => {
+    const c0 = vidsk(0);
+    const kort = (x, c, path, ahugi, upph) => `<div class="prod"><div class="ph"><h3>${esc(x.v.nafn)}</h3><span>${stig(x.s)}</span></div><ul>${x.af.slice(0, 3).map(a => `<li>${esc(a)}</li>`).join('')}${x.ath.slice(0, 2).map(a => `<li class="w">${esc(a)}</li>`).join('')}</ul>` +
+      `<div style="margin-top:10px">${upphVal(x.v.id, c, path, upph)}</div>` +
+      `<div style="margin-top:8px" class="seg">${[['ja', 'Áhugi'], ['kannski', 'Kannski'], ['nei', 'Nei']].map(([v, t]) => `<button type="button" data-ahugi="${path}.${x.v.id}" data-v="${v}" aria-pressed="${ahugi[x.v.id] === v}">${t}</button>`).join('')}</div></div>`;
+    const per = i => { const c = vidsk(i), sp = rodun(c).ok.filter(x => (st.par ? SPARN : [...SPARN, 'barn']).includes(x.v.id));
+      return sp.length ? sp.map(x => kort(x, c, `p.${i}`, st.p[i].ahugi, st.p[i].upph)).join('') : '<p class="why">Engin sparnaðarvara á við miðað við svörin.</p>'; };
+    const b = st.par ? barnHeimili() : null;
+    const vantar2 = IX().some(i => { const c = vidsk(i); return c.tekjur && c.starf === 'launth' && !c.vls; });
+    return segdu(vantar2 ? 'Vissuð þið að án viðbótarlífeyris er verið að afþakka 2% launahækkun frá vinnuveitandanum?'.replace('Vissuð þið', thu('Vissir þú', 'Vissuð þið')).replace('er verið', thu('ertu', 'eruð þið')) : thu('Skoðum hvernig þú byggir upp sparnað sem þú átt sjálf(ur) og erfist.', 'Skoðum hvernig hvort ykkar byggir upp sparnað sem það á sjálft og erfist.')) +
+      hvert(per) + (b ? `<span class="lab" style="margin-top:12px">Fyrir heimilið</span>${kort(b, c0, 'heim', st.ahugiH, st.upphH)}` : '');
   }, klart: () => true },
 { id: 'samant', nafn: 'Samantekt', titill: 'Samantekt og næstu skref',
-  html: c => segdu('Ef ég tek saman það sem við fórum yfir…') + `<div id="sam">${samantekt(c).html}</div>` +
+  html: () => segdu(thu('Ef ég tek saman það sem við fórum yfir…', 'Ef ég tek saman það sem við fórum yfir fyrir ykkur bæði…')) + `<div id="sam">${samantekt().html}</div>` +
     `<div class="nav" style="justify-content:flex-start"><button type="button" class="btn main" id="copy">Afrita samantekt</button><button type="button" class="btn" id="reset">Nýr viðskiptavinur</button></div>`,
   klart: () => true }
 ];
@@ -410,68 +452,82 @@ function lifLive(c) {
     <span>Útför</span><span class="n">${kr(st.utfor)}</span>
     ${c.lifFyrir ? `<span>Frádregið: líftrygging sem er til</span><span class="n">−${kr(c.lifFyrir)}</span>` : ''}
     <span class="tot">Þörf (námundað upp í 5.000 €, lágmark 25.000 €)</span><span class="n tot">${kr(L.netto)}</span></div>
-    <p class="why">${L.sjalfgAr && c.born ? `Ár framfærslu: allt að 5 ár, eða þar til yngsta barn verður 18 ára. Aðlagaðu að óskum viðskiptavinar. ` : ''}Lífeyrissjóður greiðir maka- og barnalífeyri sem getur lækkað þörfina.${L.skodun ? ' Fjárhæðin kallar á læknisskoðun.' : ''}</p>`;
+    <p class="why">${st.par ? `Laun sem eftir stæðu (${esc(nafn(1 - c.i))}): ${kr(c.makiLaun)} á mánuði. ` : ''}${L.sjalfgAr && c.born ? 'Ár framfærslu: allt að 5 ár, eða þar til yngsta barn verður 18 ára. ' : ''}Lífeyrissjóður greiðir maka- og barnalífeyri sem getur lækkað þörfina.${L.skodun ? ' Fjárhæðin kallar á læknisskoðun.' : ''}</p>`;
 }
 
 function verdict(c) {
-  if (st.nikotin === null || st.heilsa === null || st.haetta === null) return '<p class="why">Svaraðu heilsuspurningunum til að sjá hvor leiðin hentar.</p>';
-  const L = rodun(c).ok, lif = L.find(x => x.v.id === 'lif'), leb = L.find(x => x.v.id === 'leben');
-  const best = !lif ? leb : !leb ? lif : (leb.s > lif.s ? leb : lif);
-  if (!best) return '';
+  const P = st.p[c.i];
+  if (P.nikotin === null || P.heilsa === null || P.haetta === null) return '<p class="why">Svaraðu heilsuspurningunum til að sjá hvor leiðin hentar.</p>';
+  const best = bestaLif(c); if (!best) return '';
   return `<div class="verdict"><h3>Mæli með: ${esc(best.v.nafn)}</h3><ul>${best.af.slice(0, 3).map(a => `<li>${esc(a)}</li>`).join('')}${best.ath.slice(0, 3).map(a => `<li class="w">${esc(a)}</li>`).join('')}${c.ofthung ? '<li class="w">Þyngd yfir viðmiði (hæð − 100 + 20): búast má við álagi á iðgjald.</li>' : ''}</ul></div>`;
 }
+const bestaLif = c => rodun(c).ok.filter(x => x.v.id === 'lif' || x.v.id === 'leben').sort((a, b) => b.s - a.s)[0];
 
 const UPPH = { renten: [10000, 20000, 30000], barn: [5000, 10000, 15000] };
-function upphVal(id, c) {
-  if (id === 'vls') return c.laun ? `<b>${kr(c.laun * (c.starf === 'launth' ? .06 : .04))} á mánuði</b> <span class="why">(${c.starf === 'launth' ? '4% eigið + 2% mótframlag' : '4% af launum'})</span>` : '';
+const vlsUpph = c => c.laun * (c.starf === 'launth' ? .06 : .04);
+function upphVal(id, c, path, upph) {
+  if (id === 'vls') return c.laun ? `<b>${kr(vlsUpph(c))} á mánuði</b> <span class="why">(${c.starf === 'launth' ? '4% eigið + 2% mótframlag' : '4% af launum'})</span>` : '';
   if (id === 'tilgr') return c.laun ? `<b>${kr(c.laun * .035)} á mánuði</b> <span class="why">(3,5% af launum, úr samtryggingu)</span>` : '';
-  const v = st.upph[id] ?? UPPH[id][1];
+  const v = upph[id] ?? UPPH[id][1];
   const ar = id === 'barn' && c.born && c.yngsta < 18 ? 18 - c.yngsta : null;
-  return `<span class="lab">Mánaðarleg upphæð${id === 'barn' ? ' á barn' : ''}</span><div class="seg">${UPPH[id].map(u => `<button type="button" data-upph="${id}" data-v="${u}" aria-pressed="${v === u}">${kr(u)}</button>`).join('')}</div>` +
-    (ar ? `<div class="hint">${ar} ár til 18 ára aldurs: ${kr(v * 12 * ar)} greitt inn, þar af 60–90% tryggt.</div>` : '<div class="hint">Iðgjald er fast í evrum og hækka má um 20% á ári.</div>');
+  return `<span class="lab">Mánaðarleg upphæð${id === 'barn' ? ' á barn' : ''}</span><div class="seg">${UPPH[id].map(u => `<button type="button" data-upph="${path}.${id}" data-v="${u}" aria-pressed="${v === u}">${kr(u)}</button>`).join('')}</div>` +
+    (ar ? `<div class="hint">${ar} ár til 18 ára aldurs: ${kr(v * 12 * ar)} greitt inn á barn, þar af 60–90% tryggt.</div>` : '<div class="hint">Iðgjald er fast í evrum og hækka má um 20% á ári.</div>');
 }
 
-function samantekt(c) {
-  const { ok } = rodun(c), L = lifUpph(c), lin = [], txt = [];
-  const lifR = ok.filter(x => x.v.id === 'lif' || x.v.id === 'leben').sort((a, b) => b.s - a.s)[0];
-  if (lifR && st.lifAhugi) lin.push([lifR.v.nafn, `${evr(L.eur)} (um ${kr(L.eur * st.gengi)})`, { ja: 'Vill skoða', seinna: 'Seinna', nei: 'Ekki áhugi' }[st.lifAhugi]]);
-  for (const x of ok) if (st.ahugi[x.v.id] && st.ahugi[x.v.id] !== 'nei') {
-    const u = x.v.id === 'vls' ? kr(c.laun * (c.starf === 'launth' ? .06 : .04)) + '/mán.' : x.v.id === 'tilgr' ? kr(c.laun * .035) + '/mán.' : kr(st.upph[x.v.id] ?? UPPH[x.v.id][1]) + '/mán.' + (x.v.id === 'barn' && c.born > 1 ? ` × ${c.born} börn` : '');
-    lin.push([x.v.nafn, u, st.ahugi[x.v.id] === 'ja' ? 'Áhugi' : 'Kannski']);
+function samantekt() {
+  const hop = [], nx = [];
+  const AH = { ja: 'Vill skoða', seinna: 'Seinna', nei: 'Ekki áhugi' };
+  for (const i of IX()) {
+    const c = vidsk(i), P = st.p[i], lin = [], L = lifUpph(c), lr = bestaLif(c);
+    if (lr && P.lifAhugi) lin.push([P.heilsa ? lr.v.nafn : 'Líftrygging', `${evr(L.eur)} (um ${kr(L.eur * st.gengi)})`, AH[P.lifAhugi]]);
+    for (const x of rodun(c).ok) if (SPARN.concat(st.par ? [] : ['barn']).includes(x.v.id) && P.ahugi[x.v.id] && P.ahugi[x.v.id] !== 'nei') {
+      const u = x.v.id === 'vls' ? kr(vlsUpph(c)) + '/mán.' : x.v.id === 'tilgr' ? kr(c.laun * .035) + '/mán.' : kr(P.upph[x.v.id] ?? UPPH[x.v.id][1]) + '/mán.' + (x.v.id === 'barn' && c.born > 1 ? ` × ${c.born} börn` : '');
+      lin.push([x.v.nafn, u, P.ahugi[x.v.id] === 'ja' ? 'Áhugi' : 'Kannski']);
+    }
+    hop.push([st.par ? nafn(i) : null, lin]);
+    const hver = st.par ? ` (${nafn(i)})` : '';
+    if (P.lifAhugi === 'ja' && c.hjusk === 'sambud') nx.push('Tilnefna maka sem rétthafa með nafni og kennitölu' + hver + '.');
+    if (P.lifAhugi === 'ja') nx.push('Fylla út heilsufarsblað' + hver + '. Trygging tekur gildi fyrsta dag þarnæsta mánaðar.');
+    if (P.ahugi.vls === 'ja' && c.vls) nx.push('Segja upp fyrri vörsluaðila (2 mánaða frestur)' + hver + '.');
+    if (P.ahugi.vls === 'ja') nx.push('Fara yfir uppsagnarvirði í tilboðskerfinu' + hver + '.');
+    if (P.ahugi.tilgr === 'ja') nx.push('Óska eftir ráðstöfun á mínum síðum lífeyrissjóðsins' + hver + '.');
   }
-  const nx = [];
-  if (st.lifAhugi === 'ja' && c.hjusk === 'sambud') nx.push('Tilnefna maka sem rétthafa með nafni og kennitölu.');
-  if (st.lifAhugi === 'ja') nx.push('Fylla út heilsufarsblað. Trygging tekur gildi fyrsta dag þarnæsta mánaðar.');
-  if (st.ahugi.vls === 'ja' && c.vls) nx.push('Segja upp fyrri vörsluaðila (2 mánaða frestur) og undirbúa viðskiptavin undir símtal þaðan.');
-  if (st.ahugi.vls === 'ja') nx.push('Fara yfir uppsagnarvirði í tilboðskerfinu.');
-  if (st.ahugi.tilgr === 'ja') nx.push('Viðskiptavinur óskar eftir ráðstöfun á mínum síðum lífeyrissjóðsins.');
+  if (st.par && st.ahugiH.barn && st.ahugiH.barn !== 'nei') hop.push(['Heimilið', [['Barnasparnaður', kr(st.upphH.barn ?? UPPH.barn[1]) + '/mán.' + (st.born > 1 ? ` × ${st.born} börn` : ''), st.ahugiH.barn === 'ja' ? 'Áhugi' : 'Kannski']]]);
   if (!nx.length) nx.push('Bóka eftirfylgnisamtal.');
-  const html = (lin.length ? `<div class="calc" style="max-width:none">${lin.map(([a, b, d]) => `<span><b>${esc(a)}</b> · ${esc(d)}</span><span class="n">${esc(b)}</span>`).join('')}</div>` : '<p class="why">Engar vörur merktar enn. Merktu áhuga í skrefunum á undan.</p>') +
+  const tom = hop.every(([, l]) => !l.length);
+  const html = (tom ? '<p class="why">Engar vörur merktar enn. Merktu áhuga í skrefunum á undan.</p>' :
+    hop.filter(([, l]) => l.length).map(([n, l]) => (n ? `<span class="lab" style="margin-top:8px">${esc(n)}</span>` : '') +
+      `<div class="calc" style="max-width:none">${l.map(([a, b, d]) => `<span><b>${esc(a)}</b> · ${esc(d)}</span><span class="n">${esc(b)}</span>`).join('')}</div>`).join('')) +
     `<span class="lab">Næstu skref</span><ol>${nx.map(n => `<li>${esc(n)}</li>`).join('')}</ol>`;
-  txt.push(`Söluviðtal ${dags(new Date())}`, minnis(c).join(' · '), '');
-  lin.forEach(([a, b, d]) => txt.push(`- ${a}: ${b} (${d})`));
+  const txt = [`Söluviðtal ${dags(new Date())}`, ...minnis().map(([n, m]) => (n ? n + ': ' : '') + m.join(' · ')), ''];
+  hop.forEach(([n, l]) => { if (!l.length) return; if (n) txt.push(n); l.forEach(([a, b, d]) => txt.push(`- ${a}: ${b} (${d})`)); });
   txt.push('', 'Næstu skref:'); nx.forEach(n => txt.push('- ' + n));
   return { html, txt: txt.join('\n') };
 }
 
-function minnis(c) {
-  const m = [];
-  if (c.aldur !== null) m.push(c.aldur + ' ára');
-  if (st.hjusk) m.push(HJ[st.hjusk]);
-  if (st.hjusk) m.push(c.born ? `${c.born} ${c.born === 1 ? 'barn' : 'börn'}${st.yngsta !== '' ? ', yngsta ' + c.yngsta + ' ára' : ''}` : 'barnlaus');
-  if (st.husn) m.push(c.lan ? kr(c.lan) + ' í lánum' : 'á húsnæði');
-  if (st.starf) m.push(ST[st.starf] + (c.laun ? ', ' + kr(c.laun) + '/mán.' : ''));
-  return m;
+function minnis() {
+  const out = [], sam = [];
+  if (st.hjusk) sam.push(st.par && st.hjusk === 'gift' ? 'Gift' : HJ[st.hjusk], st.born ? `${st.born} ${st.born === 1 ? 'barn' : 'börn'}${st.yngsta !== '' ? ', yngsta ' + (+st.yngsta || 0) + ' ára' : ''}` : 'barnlaus');
+  if (st.husn) sam.push(st.lan ? kr(tala(st.lan)) + ' í lánum' : 'á húsnæði');
+  for (const i of IX()) {
+    const c = vidsk(i), P = st.p[i], m = [];
+    if (c.aldur !== null) m.push(c.aldur + ' ára');
+    if (P.starf) m.push(ST[P.starf] + (c.laun ? ', ' + kr(c.laun) + '/mán.' : ''));
+    if (!st.par) m.push(...sam);
+    if (m.length) out.push([st.par ? nafn(i) : null, m]);
+  }
+  if (st.par && sam.length) out.push(['Heimilið', sam]);
+  return out;
 }
 
 /* ================= TEIKNUN ================= */
 function teiknaNote() {
-  const c = vidsk(), m = minnis(c);
-  let h = '<h2>Minnisblað</h2>' + (m.length ? `<dl>${m.map(x => `<dt>·</dt><dd>${esc(x)}</dd>`).join('')}</dl>` : '<p class="empty">Fyllist út eftir því sem viðtalinu miðar.</p>');
-  if (c.aldur !== null && st.starf) {
-    const { ok } = rodun(c);
-    h += `<h3>Stefnir í</h3><ol>${ok.filter(x => x.s >= 55).slice(0, 3).map(x => `<li>${esc(x.v.nafn)}</li>`).join('') || '<li>Ekkert afgerandi</li>'}</ol>`;
-    if (skref >= 5 && c.aldur >= 18 && c.aldur <= 75) h += `<h3>Líftrygging</h3><p style="margin:0">${evr(lifUpph(c).eur)}</p>`;
+  const mm = minnis();
+  let h = '<h2>Minnisblað</h2>' + (mm.length ? mm.map(([n, m]) => (n ? `<h3>${esc(n)}</h3>` : '') + `<dl>${m.map(x => `<dt>·</dt><dd>${esc(x)}</dd>`).join('')}</dl>`).join('') : '<p class="empty">Fyllist út eftir því sem viðtalinu miðar.</p>');
+  const tilb = IX().every(i => vidsk(i).aldur !== null && st.p[i].starf);
+  if (tilb) {
+    h += '<h3>Stefnir í</h3>' + IX().map(i => { const c = vidsk(i), top = rodun(c).ok.filter(x => x.s >= 55 && !(st.par && x.v.id === 'barn')).slice(0, 3);
+      return (st.par ? `<p style="margin:6px 0 2px;font-weight:700;font-size:14px">${esc(nafn(i))}</p>` : '') + `<ol>${top.map(x => `<li>${esc(x.v.nafn)}${skref >= 5 && (x.v.id === 'lif' || x.v.id === 'leben') ? ', ' + evr(lifUpph(c).eur) : ''}</li>`).join('') || '<li>Ekkert afgerandi</li>'}</ol>`; }).join('');
   }
   h += '<p class="priv">Ekkert er vistað eða sent. Allt hverfur þegar glugganum er lokað.</p>';
   $('note').innerHTML = h;
@@ -480,29 +536,36 @@ function teiknaNote() {
 let fyrraSkref = -1;
 function teikna(fokus) {
   const nyttSkref = fyrraSkref !== skref; fyrraSkref = skref;
-  const c = vidsk(), S = SKREF[skref];
+  const S = SKREF[skref];
   $('rail').innerHTML = SKREF.map((s, i) => `<button type="button" data-go="${i}" class="${i < skref ? 'done' : ''}" ${i === skref ? 'aria-current="step"' : ''}>${s.nafn}</button>`).join('');
-  $('q').innerHTML = `<div class="${nyttSkref ? 'fade' : ''}"><h2>${S.titill}</h2>${S.html(c)}<div class="nav">${skref ? '<button type="button" class="btn" data-go="-1">Til baka</button>' : '<span></span>'}${skref < SKREF.length - 1 ? `<button type="button" class="btn main" data-go="+1" ${S.klart(c) ? '' : 'disabled'}>Áfram</button>` : ''}</div></div>`;
-  ktHint(c);
+  $('q').innerHTML = `<div class="${nyttSkref ? 'fade' : ''}"><h2>${S.titill}</h2>${S.html()}<div class="nav">${skref ? '<button type="button" class="btn" data-go="-1">Til baka</button>' : '<span></span>'}${skref < SKREF.length - 1 ? `<button type="button" class="btn main" data-go="+1" ${S.klart() ? '' : 'disabled'}>Áfram</button>` : ''}</div></div>`;
+  ktHint();
   teiknaNote();
   if (fokus) { const el = $('q').querySelector('input'); if (el && matchMedia('(min-width:861px)').matches) el.focus(); }
-  const ar = $('rail').querySelector('[aria-current]'); if (ar) ar.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const ar = $('rail').querySelector('[aria-current]'); if (ar) $('rail').scrollLeft = ar.offsetLeft - 16;
 }
 
-function ktHint(c) {
-  const h = $('h_kt'); if (!h) return;
-  const k = c.k; h.classList.toggle('bad', !!k.villa);
-  h.textContent = k.villa || (k.fyrirt ? 'Þetta er kennitala fyrirtækis. Fyrirtækjavörur koma síðar.' : k.tomt ? 'Má sleppa og slá inn aldur.' : `Fædd(ur) ${k.fd}, ${k.aldur} ára.`);
+function ktHint() {
+  for (const i of IX()) {
+    const h = $(`h_p_${i}_kt`); if (!h) continue;
+    const k = vidsk(i).k; h.classList.toggle('bad', !!k.villa);
+    h.textContent = k.villa || (k.fyrirt ? 'Þetta er kennitala fyrirtækis. Fyrirtækjavörur koma síðar.' : k.tomt ? 'Má sleppa og slá inn aldur.' : `Fædd(ur) ${k.fd}, ${k.aldur} ára.`);
+  }
 }
 
 /* ================= ATBURÐIR ================= */
 const parse = v => v === 'true' ? true : v === 'false' ? false : v;
 $('q').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.set) { st[b.dataset.set] = parse(b.dataset.v); if (b.dataset.set === 'husn' && !st.husn) st.lan = ''; teikna(); }
+  if (b.dataset.set) {
+    setja(b.dataset.set, parse(b.dataset.v));
+    if (b.dataset.set === 'husn' && !st.husn) st.lan = '';
+    if (b.dataset.set === 'par') st.hjusk = st.par ? (st.hjusk === 'gift' ? 'gift' : 'sambud') : st.hjusk;
+    teikna();
+  }
   else if (b.dataset.born) { st.born = Math.max(0, Math.min(12, st.born + +b.dataset.born)); st.ar = null; teikna(); }
-  else if (b.dataset.ahugi) { st.ahugi[b.dataset.ahugi] = b.dataset.v; teikna(); }
-  else if (b.dataset.upph) { st.upph[b.dataset.upph] = +b.dataset.v; teikna(); }
+  else if (b.dataset.ahugi) { const k = b.dataset.ahugi.split('.'), id = k.pop(); (k[0] === 'heim' ? st.ahugiH : st.p[+k[1]].ahugi)[id] = b.dataset.v; teikna(); }
+  else if (b.dataset.upph) { const k = b.dataset.upph.split('.'), id = k.pop(); (k[0] === 'heim' ? st.upphH : st.p[+k[1]].upph)[id] = +b.dataset.v; teikna(); }
   else if (b.id === 'reset') { st = NY(); skref = 0; teikna(true); }
   else if (b.id === 'copy') afrita();
 });
@@ -512,22 +575,22 @@ document.addEventListener('click', e => {
   skref = Math.max(0, Math.min(SKREF.length - 1, skref)); teikna(true); window.scrollTo({ top: 0 });
 });
 $('q').addEventListener('input', e => {
-  const i = e.target, f = i.dataset.f; if (!f) return;
-  if (f === 'kt') { const d = i.value.replace(/\D/g, '').slice(0, 10); i.value = d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; }
-  if (i.dataset.money) { const d = i.value.replace(/\D/g, ''); i.value = d ? thus(+d) : ''; }
-  st[f] = ['hlutf', 'gengi'].includes(f) ? +i.value || 0 : f === 'utfor' ? tala(i.value) : i.value;
-  const c = vidsk();
-  if (f === 'kt') { const harAldur = c.k.aldur !== undefined, varAldur = !!$('i_aldurInn'); if (harAldur === varAldur) { teikna(); const k = $('i_kt'); k.focus(); k.setSelectionRange(k.value.length, k.value.length); return; } }
-  if ($('live')) $('live').innerHTML = lifLive(c);
-  if ($('verdict')) $('verdict').innerHTML = verdict(c);
-  ktHint(c);
-  const fram = $('q').querySelector('[data-go="+1"]'); if (fram) fram.disabled = !SKREF[skref].klart(c);
+  const el = e.target, f = el.dataset.f; if (!f) return;
+  const kt = f.endsWith('.kt');
+  if (kt) { const d = el.value.replace(/\D/g, '').slice(0, 10); el.value = d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; }
+  if (el.dataset.money) { const d = el.value.replace(/\D/g, ''); el.value = d ? thus(+d) : ''; }
+  setja(f, ['hlutf', 'gengi'].includes(f) ? +el.value || 0 : f === 'utfor' ? tala(el.value) : el.value);
+  if (kt) { const i = +f.split('.')[1], har = vidsk(i).k.aldur !== undefined, var_ = !!$(`i_p_${i}_aldurInn`); if (har === var_) { teikna(); const k = $(`i_p_${i}_kt`); k.focus(); k.setSelectionRange(k.value.length, k.value.length); return; } }
+  for (const i of IX()) { const c = vidsk(i); if ($('live_' + i)) $('live_' + i).innerHTML = lifLive(c); if ($('verdict_' + i)) $('verdict_' + i).innerHTML = verdict(c); }
+  if (f.endsWith('.nafn')) document.querySelectorAll('.mann>h3').forEach((h, j) => h.textContent = nafn(j));
+  ktHint();
+  const fram = $('q').querySelector('[data-go="+1"]'); if (fram) fram.disabled = !SKREF[skref].klart();
   teiknaNote();
 });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { const f = $('q').querySelector('[data-go="+1"]'); if (f && !f.disabled) f.click(); } });
 
 async function afrita() {
-  const tx = samantekt(vidsk()).txt; let tokst = false;
+  const tx = samantekt().txt; let tokst = false;
   try { await navigator.clipboard.writeText(tx); tokst = true; } catch (_) {
     const ta = document.createElement('textarea'); ta.value = tx; document.body.appendChild(ta); ta.select();
     try { tokst = document.execCommand('copy'); } catch (__) {} ta.remove();
