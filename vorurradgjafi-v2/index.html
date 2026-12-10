@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Söluviðtal TMÍ</title>
-<meta name="claude:search" content="Leiðsögn í söluviðtali fyrir tryggingaráðgjafa: forritið spyr eina spurningu í einu, stingur upp á orðalagi og byggir upp þarfagreiningu viðskiptavinar. Reiknar ráðlagða líftryggingarfjárhæð og upphæðir í lífeyris- og barnasparnað og spyr um heilsu aðeins þegar líftrygging er komin á dagskrá. Styður einn viðskiptavin eða par, með laun og tillögur fyrir hvort um sig. Endar á samantekt sem má afrita. Líkist viðtalsforriti eða handriti með minnisblaði til hliðar.">
+<meta name="claude:search" content="Leiðsögn í söluviðtali fyrir tryggingaráðgjafa: forritið spyr eina spurningu í einu, stingur upp á orðalagi og byggir upp þarfagreiningu viðskiptavinar. Reiknar ráðlagða líftryggingarfjárhæð og upphæðir í lífeyris- og barnasparnað og spyr um heilsu aðeins þegar líftrygging er komin á dagskrá. Styður einn viðskiptavin eða par, með laun og tillögur fyrir hvort um sig. Nær yfir líf-, sjúkdóma-, örorku-, barna- og almennar tryggingar og lífeyrissparnað. Endar á samantekt sem má afrita. Líkist viðtalsforriti eða handriti með minnisblaði til hliðar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -85,6 +85,7 @@ input:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var
 .lifm{border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
 .lifm>h3{border:0;padding:0}
 .note dl+h3,.note h3{margin-top:14px}
+.vt{font-family:'Red Hat Text',sans-serif;font-size:13px;font-weight:500;color:var(--mute);letter-spacing:0}
 .priv{font-size:13px;color:var(--mute);margin-top:16px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--blue);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
@@ -276,10 +277,153 @@ function lesaKt(raw) {
 
 
 
+
+/* ================= AXIS OG VÖRÐUR =================
+   Heimildir: skilmálar AXIS á tmi.is (sjúkdómatrygging 2023, barnatrygging 30.04.2025, starfsörorka 01.01.2025)
+   og vörusíður vordur.is (lesið 10.12.2026). Það sem heimild segir ekki er merkt „óstaðfest“. */
+VORUR.push(
+{
+  id: 'v_lif', nafn: 'Líftrygging', thgf: 'líftryggingu Varðar', undirt: 'Í krónum', veitandi: 'Vörður', flokkur: 'Líftrygging', heimild: 'vordur.is',
+  solup: ['Bætur greiddar í einu lagi og undanþegnar tekjuskatti.', 'Gildir um allan heim.', 'Ef lifandi fætt barn hins tryggða deyr greiðast allt að 2.000.000 kr.', 'Hægt að fá bætur greiddar fyrr við banvænan sjúkdóm (lífslíkur undir 6 mánuðum, greint fyrir 65 ára).'],
+  meta(c) {
+    if (c.aldur < 18 || c.aldur > 62) return { burt: 'Sótt er um 18–62 ára. Tryggingin gildir til 75 ára.' };
+    const r = { s: 25, af: [], ath: [] };
+    if (c.born) r.s += 40; if (c.hjusk !== 'einhl') r.s += 12; if (c.husn) r.s += 12;
+    r.af.push('Í íslenskum krónum, svo engin gengisáhætta.');
+    r.af.push('Bætur eru skattfrjálsar og greiddar í einu lagi.');
+    if (c.born) r.af.push('Deyi barn hins tryggða greiðast allt að 2.000.000 kr.');
+    r.ath.push('Iðgjald hækkar með aldri og fylgir vísitölu neysluverðs, ólíkt Allianz þar sem það er fast í evrum.');
+    if (c.hjusk === 'sambud') r.ath.push('Sambúðarmaka þarf að skrá sem rétthafa með nafni.');
+    if (c.heilsa === 'alv') { r.s = Math.min(r.s, 30); r.ath.push('Alvarlegri heilsufarssaga: óvíst um samþykki. Líftrygging með söfnun er oft öruggari leið.'); }
+    return r;
+  }
+},
+{
+  id: 'v_ungt', nafn: 'Líf- og sjúkdómatrygging fyrir ungt fólk', thgf: 'líf- og sjúkdómatryggingu fyrir ungt fólk', undirt: 'Pakki fyrir 18–39 ára', veitandi: 'Vörður', flokkur: 'Líftrygging', heimild: 'vordur.is',
+  solup: ['Líftrygging og sjúkdómatrygging í einum pakka.', 'Meðgöngu- og foreldravernd: 1.000.000 kr. við fylgikvilla á meðgöngu eða meðfædda sjúkdóma barns.', 'Allt að fimm viðtöl við sálfræðing eftir áföll tengd meðgöngu.', 'Gildir um allan heim.'],
+  meta(c) {
+    if (c.aldur < 18 || c.aldur > 37) return { burt: 'Sótt er um 18–37 ára og tryggingin gildir til 39 ára.' };
+    const r = { s: 40, af: ['Líf- og sjúkdómatrygging í einum pakka, hugsuð fyrir ungt fólk.'], ath: [] };
+    if (c.framf) r.s += 20;
+    if (c.aldur < 30) r.s += 10;
+    if (c.hjusk !== 'einhl' && (!c.born || c.yngsta < 5)) { r.s += 10; r.af.push('Meðgöngu- og foreldravernd: 1.000.000 kr. við fylgikvilla á meðgöngu eða meðfædda sjúkdóma barns.'); }
+    if (c.born) r.af.push('Deyi barn hins tryggða greiðast allt að 750.000 kr.');
+    r.ath.push('Gildir aðeins til 39 ára aldurs.');
+    if (c.heilsa === 'alv') { r.s -= 20; r.ath.push('Fyrri sjúkdómar eru undanskildir.'); }
+    return r;
+  }
+},
+{
+  id: 'v_sjd', nafn: 'Sjúkdómatrygging', thgf: 'sjúkdómatryggingu Varðar', undirt: 'Eingreiðsla við alvarleg veikindi', veitandi: 'Vörður', flokkur: 'Veikindi', heimild: 'vordur.is',
+  solup: ['Skattfrjáls eingreiðsla, um tveimur vikum eftir að öll gögn berast.', 'Fimm flokkar: heilablóðfall, krabbamein, tauga- og hrörnunarsjúkdómar, hjarta- og æðasjúkdómar og aðrir alvarlegir sjúkdómar.', 'Meðgöngu-, foreldra- og frjósemisvernd innifalin.', 'Valkvætt: iðgjaldafrí við 50% óvinnufærni í allt að 5 ár.'],
+  meta(c) {
+    if (c.aldur < 18 || c.aldur > 59) return { burt: 'Sótt er um 18–59 ára. Tryggingin gildir til 70 ára.' };
+    const r = { s: 45, af: ['Skattfrjáls eingreiðsla við t.d. krabbamein, heilablóðfall eða hjartaáfall.'], ath: [] };
+    if (c.tekjur) r.s += 15; if (c.born) r.s += 10; if (c.husn) r.s += 5;
+    if (c.starf === 'sjalfst') { r.s += 10; r.af.push('Sjálfstætt starfandi hafa oft lítinn sem engan veikindarétt.'); }
+    if (c.laun) { const n = c.laun * 12 * .7; r.af.push(`Viðmið Varðar er 2–3 ára nettólaun, um ${kr(n * 2)} til ${kr(n * 3)} (nettó áætlað 70% af launum).`); }
+    if (c.born || c.fyrstu) r.af.push('Hækka má fjárhæðina við barneign eða íbúðarkaup án nýrra heilsufarsupplýsinga.');
+    if (c.aldur <= 37) { r.s -= 10; r.ath.push('Undir 38 ára: berðu saman við líf- og sjúkdómatryggingu fyrir ungt fólk.'); }
+    if (c.heilsa === 'alv') { r.s -= 20; r.ath.push('Fyrri sjúkdómar eru undanskildir.'); }
+    return r;
+  }
+},
+{
+  id: 'axis_sjd', nafn: 'Sjúkdómatrygging', thgf: 'sjúkdómatryggingu AXIS', undirt: 'Fjárhæð í pundum', veitandi: 'AXIS', flokkur: 'Veikindi', heimild: 'skilmálar AXIS á tmi.is (2023)',
+  solup: ['Eingreiðsla vegna 28 alvarlegra sjúkdóma, t.d. krabbameins, hjartaáfalls, heilablóðfalls og MS.', 'Einnig eingreiðsla við algjöra varanlega örorku fyrir 60 ára aldur.', 'Börn tryggð sjálfkrafa frá 90 daga til 18 ára.', 'Enginn kostnaður við uppsögn; ónotað iðgjald endurgreitt.', 'Greiða má í 10 mánaðarlegum greiðslum.'],
+  meta(c) {
+    if (c.aldur >= 65 || c.aldur < 18) return { burt: 'Tryggingin fellur niður við 65 ára aldur.' };
+    const r = { s: 40, af: ['Eingreiðsla vegna 28 alvarlegra sjúkdóma og við algjöra varanlega örorku fyrir 60 ára.'], ath: [] };
+    if (c.tekjur) r.s += 10;
+    if (c.born && c.yngsta < 18) { r.s += 15; r.af.push('Börn frá 90 daga til 18 ára eru sjálfkrafa tryggð: 50% af fjárhæðinni, að hámarki £20.000, fyrir allt að 3 börn.'); }
+    if (c.aldur >= 55) { r.s -= 15; r.ath.push('Fellur niður við 65 ára aldur, svo gildistíminn er stuttur.'); }
+    r.ath.push('Fjárhæð er í pundum og iðgjald endurskoðað á 5 ára fresti, án þaks.');
+    r.ath.push('Geðrænir sjúkdómar og heilsufar sem var þekkt síðustu 3 ár eru undanskilin. Krabbamein greint fyrstu 90 dagana er undanskilið.');
+    if (c.heilsa === 'alv') r.s -= 20;
+    return r;
+  }
+},
+{
+  id: 'axis_storf', nafn: 'Starfsörorkutrygging', thgf: 'starfsörorkutryggingu AXIS', undirt: 'Slys og sjúkdómar', veitandi: 'AXIS', flokkur: 'Veikindi', heimild: 'skilmálar AXIS á tmi.is (01.01.2025)',
+  solup: ['Vikulegar bætur við tímabundna óvinnufærni í allt að 104 vikur.', 'Eingreiðsla við varanlega örorku, eftir töflu.', 'Viðbót vegna slysa: dagpeningar á sjúkrahúsi, tannlækningar, breytingar á heimili og lækniskostnaður erlendis.', 'Gildir um allan heim.'],
+  meta(c) {
+    if (!c.tekjur) return { burt: 'Bætir tekjumissi og á því aðeins við þá sem hafa launatekjur.' };
+    const r = { s: 45, af: [], ath: [] };
+    if (c.starf === 'sjalfst') { r.s += 30; r.af.push('Sjálfstætt starfandi hafa engan veikindarétt hjá vinnuveitanda.'); }
+    if (c.framf || c.husn) { r.s += 10; r.af.push('Heimilið treystir á launin.'); }
+    if (c.laun) r.af.push(`Bætur í allt að 104 vikur, að hámarki 75% af tekjum, eða um ${kr(c.laun * .75)} á mánuði.`);
+    r.af.push('Eingreiðsla við varanlega örorku vegna slyss eða sjúkdóms.');
+    if (c.aldur >= 58) { r.s -= 20; r.ath.push('Sjúkdómahlutinn greiðist ekki eftir 60 ára nema tryggingin hafi verið í gildi í 2 ár fyrir það.'); }
+    r.ath.push('Biðtími er áður en vikulegar greiðslur hefjast. Geðrænir sjúkdómar og langvinnir verkir eru undanskildir.');
+    r.ath.push('Krefst lögheimilis og búsetu á Íslandi.');
+    return r;
+  }
+},
+{
+  id: 'v_storf', nafn: 'Starfsörorkutrygging', thgf: 'starfsörorkutryggingu Varðar', undirt: 'Við 50% skerðingu starfsgetu', veitandi: 'Vörður', flokkur: 'Veikindi', heimild: 'vordur.is (fjárhæðir og biðtími óstaðfest)',
+  solup: ['Greiðir við tímabundna og varanlega skerðingu starfsgetu vegna slyss eða sjúkdóms.', 'Greitt þegar starfsgeta skerðist um 50% eða meira.'],
+  meta(c) {
+    if (!c.tekjur) return { burt: 'Bætir tekjumissi og á því aðeins við þá sem hafa launatekjur.' };
+    const r = { s: 40, af: ['Greiðir þegar starfsgeta skerðist um 50% eða meira, tímabundið eða varanlega.'], ath: ['Biðtími, fjárhæðir og aldursmörk eru óstaðfest. Fá tilboð frá Verði.'] };
+    if (c.starf === 'sjalfst') { r.s += 25; r.af.push('Sjálfstætt starfandi hafa engan veikindarétt hjá vinnuveitanda.'); }
+    if (c.framf || c.husn) r.s += 10;
+    r.ath.push('Slys á skráðum ökutækjum og hættulegar íþróttir eru undanskilin.');
+    return r;
+  }
+},
+{
+  id: 'axis_barn', nafn: 'Barnatrygging', thgf: 'barnatryggingu AXIS', undirt: 'Þrjú verndarstig', veitandi: 'AXIS', flokkur: 'Börn', heimild: 'skilmálar AXIS á tmi.is (30.04.2025)',
+  solup: ['Varanleg örorka: 5, 10 eða 15 m.kr. eftir stigi.', 'Sjúkdómar (22, t.d. krabbamein og sykursýki 1): 1, 2 eða 3 m.kr.', 'Dagpeningar á sjúkrahúsi, sálfræðiaðstoð, hjálpartæki og ferðir vegna aðgerða erlendis.', 'Barnið tekur við tryggingunni 18 ára og getur haldið henni til 26 ára.'],
+  meta(c) {
+    if (!c.born || c.yngsta >= 18) return { burt: 'Engin börn undir 18 ára.' };
+    return { s: 60, af: ['Þrjú verndarstig: varanleg örorka 5–15 m.kr., sjúkdómar 1–3 m.kr.', 'Örorka greidd frá 1%, tvöfalt yfir 50% og þrefalt yfir 75%.', 'Nær til 22 sjúkdóma, þar á meðal sykursýki 1.'],
+      ath: ['Meðfæddir og geðrænir sjúkdómar og heilsufar sem var þekkt síðustu 3 ár eru undanskilin.', 'Barnið þarf að búa á Íslandi.'] };
+  }
+},
+{
+  id: 'v_barn2', nafn: 'Barnatrygging 2', thgf: 'barnatryggingu 2 hjá Verði', undirt: 'Án heilsufarsskoðunar', veitandi: 'Vörður', flokkur: 'Börn', heimild: 'vordur.is',
+  solup: ['Engin heilsufarsskoðun.', 'Grunnfjárhæð 8.000.000 kr.', 'Iðgjald 1.100 kr. á mánuði (13.200 kr. á ári).', 'Iðgjaldafrí ef foreldri fellur frá fyrir 65 ára (eftir 24 mánuði).'],
+  meta(c) {
+    if (!c.born || c.yngsta >= 18) return { burt: 'Engin börn undir 18 ára.' };
+    return { s: 65, af: ['Engin heilsufarsskoðun.', `Grunnfjárhæð 8.000.000 kr. fyrir 1.100 kr. á mánuði á barn${c.born > 1 ? `, ${kr(1100 * c.born)} fyrir ${c.born} börn` : ''}.`, 'Barnið tekur við 18 ára og tryggingin gildir til 26 ára.'],
+      ath: ['ADHD, einhverfa, flogaveiki, meðfæddir og geðrænir sjúkdómar eru undanskilin.'] };
+  }
+},
+{
+  id: 'v_heim', nafn: 'Heimilistrygging', thgf: 'heimilistryggingu', undirt: 'Innbú og ábyrgð', veitandi: 'Vörður', flokkur: 'Almennar', heimild: 'rannsóknarskjal (tmi.is)',
+  solup: ['Brunatrygging er skylda fyrir húseigendur; innbúskaskó verndar innbúið.', 'Betri kjör hjá Verði fyrir þá sem eru líka í viðskiptum við Arion.'],
+  meta(c) {
+    const r = { s: 60, af: ['Öll heimili þurfa heimilistryggingu.'], ath: [] };
+    if (c.husn) { r.s += 10; r.af.push('Húseigandi: brunatrygging er skylda.'); }
+    if (c.vordurNu) { r.s = 20; r.ath.push('Er þegar hjá Verði. Fara yfir hvort verndin passar.'); }
+    else r.af.push('Bjóða tilboð og bera saman við núverandi tryggingafélag.');
+    return r;
+  }
+},
+{
+  id: 'v_bill', nafn: 'Ökutækjatrygging', thgf: 'ökutækjatryggingu', undirt: 'Ábyrgð og kaskó', veitandi: 'Vörður', flokkur: 'Almennar', heimild: 'rannsóknarskjal (tmi.is)',
+  solup: ['Lögboðin ábyrgðartrygging og valkvæð kaskó.', 'Tilboð þarf aðeins bílnúmer.'],
+  meta(c) {
+    if (!c.bill) return { burt: 'Á ekki bíl.' };
+    const r = { s: 60, af: ['Algengasta fyrsta varan: tilboð þarf aðeins bílnúmer.'], ath: [] };
+    if (c.vordurNu) { r.s = 20; r.ath.push('Er þegar hjá Verði.'); }
+    return r;
+  }
+},
+{
+  id: 'kasko', nafn: 'Kaskó Vernd', thgf: 'Kaskó Vernd', undirt: 'Endurgreiðir sjálfsábyrgð', veitandi: 'TMÍ og Tryg', flokkur: 'Almennar', heimild: 'rannsóknarskjal (tmi.is)',
+  solup: ['Endurgreiðir sjálfsábyrgð kaskótryggingar, líka á bílaleigubílum erlendis.', 'Gildir í eitt ár og endurnýjast sjálfkrafa.', 'Til útgáfur fyrir leigubíla og framrúður.'],
+  meta(c) {
+    if (!c.bill) return { burt: 'Á ekki bíl.' };
+    return { s: 55, af: ['Endurgreiðir sjálfsábyrgð kaskótryggingar, líka á bílaleigubílum erlendis.', 'Ódýr og einföld viðbót sem gildir í eitt ár.'], ath: [] };
+  }
+}
+);
+
 /* ================= STAÐA ================= */
 const NYP = () => ({ nafn: '', kt: '', aldurInn: '', starf: null, laun: '', asi: null, vls: null, lifFyrir: '',
   lifAhugi: null, nikotin: null, heilsa: null, haetta: null, haed: '', thyngd: '', ahugi: {}, upph: {} });
-const NY = () => ({ par: false, p: [NYP(), NYP()], hjusk: null, born: 0, yngsta: '', husn: null, lan: '', fyrstu: false,
+const NY = () => ({ par: false, p: [NYP(), NYP()], hjusk: null, born: 0, yngsta: '', husn: null, lan: '', fyrstu: false, bill: null, vordurNu: null,
   flytja: false, ekkiEES: false, ar: null, hlutf: 60, utfor: 1500000, gengi: 145, ahugiH: {}, upphH: {} });
 let st = NY(), skref = 0;
 const $ = id => document.getElementById(id);
@@ -291,7 +435,9 @@ const ST = { launth: 'Launþegi', sjalfst: 'Sjálfstætt starfandi', nam: 'Í n�
 const fjoldi = () => st.par ? 2 : 1;
 const IX = () => st.par ? [0, 1] : [0];
 const nafn = i => st.p[i].nafn.trim() || (st.par ? (i ? 'Maki 2' : 'Maki 1') : 'Viðskiptavinur');
-const SPARN = ['vls', 'tilgr', 'renten'];
+const SPARN = ['vls', 'tilgr', 'renten'], VEIK = ['v_sjd', 'axis_sjd', 'axis_storf', 'v_storf'], LIF = ['lif', 'leben', 'v_lif', 'v_ungt'];
+const BORN = ['axis_barn', 'v_barn2'], ALM = ['v_heim', 'v_bill', 'kasko'], HEIM = ['barn', ...BORN, ...ALM];
+const heimilis = id => (st.par ? HEIM : [...BORN, ...ALM]).includes(id);
 
 /* lesa og skrifa eftir slóð, t.d. "p1.laun" */
 const fa = path => path.split('.').reduce((o, k) => o[k], st);
@@ -303,7 +449,7 @@ function vidsk(i) {
   const laun = tala(P.laun);
   const c = { i, aldur, k, hjusk: st.hjusk || 'einhl', born: st.born, yngsta: st.born ? (+st.yngsta || 0) : 0, laun, starf: P.starf || 'launth',
     asi: !!P.asi, husn: !!st.husn, lan: st.husn ? tala(st.lan) : 0, fyrstu: !!st.fyrstu, vls: !!P.vls, flytja: !!st.flytja, ees: !st.ekkiEES,
-    heilsa: P.heilsa, nikotin: !!P.nikotin, haetta: !!P.haetta, lifFyrir: tala(P.lifFyrir) };
+    bill: !!st.bill, vordurNu: !!st.vordurNu, heilsa: P.heilsa, nikotin: !!P.nikotin, haetta: !!P.haetta, lifFyrir: tala(P.lifFyrir) };
   const h = tala(P.haed), t = tala(P.thyngd);
   c.ofthung = h > 100 && t > h - 100 + 20;
   if (c.ofthung && c.heilsa === 'gott') c.heilsa = 'sumt';
@@ -330,10 +476,15 @@ function rodun(c) {
   return { ok, burt };
 }
 /* barnasparnaður er fyrir heimilið: metinn út frá þeim sem hefur hærri laun */
-function barnHeimili() {
-  const cs = IX().map(vidsk).sort((a, b) => b.laun - a.laun);
-  return rodun(cs[0]).ok.find(x => x.v.id === 'barn');
-}
+const heimC = () => IX().map(vidsk).sort((a, b) => b.laun - a.laun)[0];
+const heimProd = ids => rodun(heimC()).ok.filter(x => ids.includes(x.v.id));
+const barnHeimili = () => heimProd(['barn'])[0];
+/* eitt vörukort með áhuga-hnöppum; path er 'p.0' eða 'heim' */
+const AHUGI = [['ja', 'Áhugi'], ['kannski', 'Kannski'], ['nei', 'Nei']];
+const kort = (x, c, path, ahugi, upph) => `<div class="prod"><div class="ph"><h3>${esc(x.v.nafn)} <small class="vt">${esc(x.v.veitandi)}</small></h3><span>${stig(x.s)}</span></div><ul>${x.af.slice(0, 3).map(a => `<li>${esc(a)}</li>`).join('')}${x.ath.slice(0, 2).map(a => `<li class="w">${esc(a)}</li>`).join('')}</ul>` +
+  `<div style="margin-top:10px">${upphVal(x.v.id, c, path, upph)}</div>` +
+  `<div style="margin-top:8px" class="seg">${AHUGI.map(([v, t]) => `<button type="button" data-ahugi="${path}.${x.v.id}" data-v="${v}" aria-pressed="${ahugi[x.v.id] === v}">${t}</button>`).join('')}</div>` +
+  (x.v.heimild ? `<div class="hint">Heimild: ${esc(x.v.heimild)}</div>` : '') + '</div>';
 const stig = s => s >= 75 ? 'Hentar mjög vel' : s >= 55 ? 'Hentar vel' : s >= 35 ? 'Vert að skoða' : 'Síður við hæfi';
 
 /* ---------- smáhlutir ---------- */
@@ -367,7 +518,8 @@ const SKREF = [
   html: () => segdu(thu('Býrðu í eigin húsnæði? Ef ég má spyrja, hvað eru eftirstöðvar lánanna um það bil?', 'Búið þið í eigin húsnæði? Hvað eru eftirstöðvar lánanna um það bil?')) +
     `<p class="why">Skuldirnar eru stærsti hluti líftryggingarþarfarinnar.${st.par ? ' Hjá pari er hvort um sig tryggt fyrir öllum lánunum, því hitt situr uppi með þau.' : ''}</p>` +
     jn('husn', 'Á húsnæði með lánum') + (st.husn ? inp('lan', 'Eftirstöðvar lána, kr.', { money: 1, ph: 't.d. 45.000.000' }) : '') +
-    (st.husn === false ? jn('fyrstu', 'Stefnir á fyrstu íbúðarkaup') : ''),
+    (st.husn === false ? jn('fyrstu', 'Stefnir á fyrstu íbúðarkaup') : '') +
+    `<div class="g2">${jn('bill', 'Á bíl')}${jn('vordurNu', 'Með heimilis- og bílatryggingar hjá Verði í dag')}</div>`,
   klart: () => st.husn !== null },
 { id: 'vinna', nafn: 'Vinna', titill: 'Vinna og laun',
   html: () => segdu(thu('Við hvað starfar þú, og hver eru mánaðarlaunin um það bil fyrir skatt? Ég þarf það til að reikna hvað þarf að tryggja.',
@@ -394,13 +546,13 @@ const SKREF = [
       if (c.framf) return `${c.born ? `${c.born} ${c.born === 1 ? 'barn' : 'börn'}` : 'Maki'}${c.born && c.hjusk !== 'einhl' ? ' og maki' : ''} ${c.born || c.hjusk === 'einhl' ? 'missa' : 'missir'} ${c.laun ? kr(c.laun) + ' á mánuði' : 'tekjurnar þínar'}${c.lan ? ' og sitja eftir með ' + kr(c.lan) + ' í lánum' : ''}.`;
       return c.lan ? `${kr(c.lan)} í lánum falla á dánarbúið.` : '';
     };
-    const listi = i => { const { ok } = rodun(vidsk(i)); return ok.filter(x => x.s >= 35 && !(st.par && x.v.id === 'barn')).map((x, j) =>
-      `<div class="prod${j ? '' : ' top1'}"><div class="ph"><h3>${esc(x.v.nafn)}</h3><span>${stig(x.s)}</span></div><ul>${x.af.slice(0, 2).map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`).join(''); };
-    const b = st.par ? barnHeimili() : null;
+    const listi = i => { const { ok } = rodun(vidsk(i)); return ok.filter(x => x.s >= 35 && !heimilis(x.v.id) && !ALM.includes(x.v.id)).slice(0, 5).map((x, j) =>
+      `<div class="prod${j ? '' : ' top1'}"><div class="ph"><h3>${esc(x.v.nafn)} <small class="vt">${esc(x.v.veitandi)}</small></h3><span>${stig(x.s)}</span></div><ul>${x.af.slice(0, 2).map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`).join(''); };
+    const hp = heimProd(st.par ? HEIM : [...BORN, ...ALM]).filter(x => x.s >= 35);
     return segdu(spurn) +
       `<ul class="need">${IX().map(i => ef(i) ? `<li><b>Ef ${st.par ? esc(nafn(i)) + ' fellur' : 'þú fellur'} frá</b>${esc(ef(i))}</li>` : '').join('')}${heim.map(([a, t]) => `<li><b>${a}</b>${esc(t)}</li>`).join('')}</ul>` +
       `<span class="lab">Röðin sem ég myndi ræða vörurnar í</span>` + hvert(listi) +
-      (b && b.s >= 35 ? `<span class="lab">Fyrir heimilið</span><div class="prod"><div class="ph"><h3>Barnasparnaður</h3><span>${stig(b.s)}</span></div><ul>${b.af.slice(0, 2).map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>` : '') +
+      (hp.length ? `<span class="lab" style="margin-top:12px">Fyrir heimilið</span>` + hp.map(x => `<div class="prod"><div class="ph"><h3>${esc(x.v.nafn)} <small class="vt">${esc(x.v.veitandi)}</small></h3><span>${stig(x.s)}</span></div><ul>${x.af.slice(0, 2).map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`).join('') : '') +
       `<p class="why">Heilsa er ekki metin enn. Hún kemur fyrst inn þegar líftrygging er rædd.</p>`;
   }, klart: () => true },
 { id: 'lif', nafn: 'Líftrygging', titill: 'Líftrygging: hvað þarf að tryggja?',
@@ -425,18 +577,33 @@ const SKREF = [
     }).join('');
     return h;
   }, klart: () => true },
+{ id: 'veik', nafn: 'Veikindi', titill: 'Veikindi og örorka',
+  html: () => {
+    const per = i => { const c = vidsk(i), l = rodun(c).ok.filter(x => VEIK.includes(x.v.id));
+      return l.length ? l.map(x => kort(x, c, `p.${i}`, st.p[i].ahugi, st.p[i].upph)).join('') : '<p class="why">Engin vara á við miðað við svörin.</p>'; };
+    const bl = heimProd(BORN);
+    return segdu(thu('Líftryggingin hjálpar fjölskyldunni ef þú fellur frá. En hvað ef þú veikist alvarlega eða getur ekki unnið í ár? Hvað myndi heimilið gera þá?',
+        'Líftryggingin hjálpar ef annað ykkar fellur frá. En hvað ef annað ykkar veikist alvarlega eða getur ekki unnið í ár?')) +
+      `<p class="why">Sjúkdómatrygging greiðir eingreiðslu við greiningu. Starfsörorkutrygging bætir tekjumissi ef viðkomandi getur ekki unnið.</p>` +
+      hvert(per) + (bl.length ? `<span class="lab" style="margin-top:12px">Börnin</span>` + segdu('Tryggingar sveitarfélagsins ná yfirleitt bara yfir sjúkraflutning og fyrstu aðhlynningu, ekki varanlegar afleiðingar slysa eða sjúkdóma.') +
+        bl.map(x => kort(x, heimC(), 'heim', st.ahugiH, st.upphH)).join('') : '');
+  }, klart: () => true },
 { id: 'sparn', nafn: 'Sparnaður', titill: 'Sparnaður og lífeyrir',
   html: () => {
-    const c0 = vidsk(0);
-    const kort = (x, c, path, ahugi, upph) => `<div class="prod"><div class="ph"><h3>${esc(x.v.nafn)}</h3><span>${stig(x.s)}</span></div><ul>${x.af.slice(0, 3).map(a => `<li>${esc(a)}</li>`).join('')}${x.ath.slice(0, 2).map(a => `<li class="w">${esc(a)}</li>`).join('')}</ul>` +
-      `<div style="margin-top:10px">${upphVal(x.v.id, c, path, upph)}</div>` +
-      `<div style="margin-top:8px" class="seg">${[['ja', 'Áhugi'], ['kannski', 'Kannski'], ['nei', 'Nei']].map(([v, t]) => `<button type="button" data-ahugi="${path}.${x.v.id}" data-v="${v}" aria-pressed="${ahugi[x.v.id] === v}">${t}</button>`).join('')}</div></div>`;
+    const c0 = heimC();
     const per = i => { const c = vidsk(i), sp = rodun(c).ok.filter(x => (st.par ? SPARN : [...SPARN, 'barn']).includes(x.v.id));
       return sp.length ? sp.map(x => kort(x, c, `p.${i}`, st.p[i].ahugi, st.p[i].upph)).join('') : '<p class="why">Engin sparnaðarvara á við miðað við svörin.</p>'; };
     const b = st.par ? barnHeimili() : null;
     const vantar2 = IX().some(i => { const c = vidsk(i); return c.tekjur && c.starf === 'launth' && !c.vls; });
     return segdu(vantar2 ? 'Vissuð þið að án viðbótarlífeyris er verið að afþakka 2% launahækkun frá vinnuveitandanum?'.replace('Vissuð þið', thu('Vissir þú', 'Vissuð þið')).replace('er verið', thu('ertu', 'eruð þið')) : thu('Skoðum hvernig þú byggir upp sparnað sem þú átt sjálf(ur) og erfist.', 'Skoðum hvernig hvort ykkar byggir upp sparnað sem það á sjálft og erfist.')) +
       hvert(per) + (b ? `<span class="lab" style="margin-top:12px">Fyrir heimilið</span>${kort(b, c0, 'heim', st.ahugiH, st.upphH)}` : '');
+  }, klart: () => true },
+{ id: 'alm', nafn: 'Almennar', titill: 'Almennar tryggingar',
+  html: () => {
+    const l = heimProd(ALM);
+    return segdu(st.vordurNu ? thu('Þú ert með almennu tryggingarnar hjá Verði. Eigum við að fara yfir hvort verndin passi enn?', 'Þið eruð með almennu tryggingarnar hjá Verði. Eigum við að fara yfir hvort verndin passi enn?')
+        : thu('Að lokum: má ég gera þér tilboð í heimilis- og bílatryggingar? Það kostar ekkert að bera saman.', 'Að lokum: má ég gera ykkur tilboð í heimilis- og bílatryggingar? Það kostar ekkert að bera saman.')) +
+      l.map(x => kort(x, heimC(), 'heim', st.ahugiH, st.upphH)).join('');
   }, klart: () => true },
 { id: 'samant', nafn: 'Samantekt', titill: 'Samantekt og næstu skref',
   html: () => segdu(thu('Ef ég tek saman það sem við fórum yfir…', 'Ef ég tek saman það sem við fórum yfir fyrir ykkur bæði…')) + `<div id="sam">${samantekt().html}</div>` +
@@ -459,15 +626,19 @@ function verdict(c) {
   const P = st.p[c.i];
   if (P.nikotin === null || P.heilsa === null || P.haetta === null) return '<p class="why">Svaraðu heilsuspurningunum til að sjá hvor leiðin hentar.</p>';
   const best = bestaLif(c); if (!best) return '';
-  return `<div class="verdict"><h3>Mæli með: ${esc(best.v.nafn)}</h3><ul>${best.af.slice(0, 3).map(a => `<li>${esc(a)}</li>`).join('')}${best.ath.slice(0, 3).map(a => `<li class="w">${esc(a)}</li>`).join('')}${c.ofthung ? '<li class="w">Þyngd yfir viðmiði (hæð − 100 + 20): búast má við álagi á iðgjald.</li>' : ''}</ul></div>`;
+  const adrir = lifKostir(c).slice(1).filter(x => x.s >= 35);
+  return `<div class="verdict"><h3>Mæli með: ${esc(best.v.nafn)} (${esc(best.v.veitandi)})</h3>`+
+    (adrir.length ? `<p class="why" style="margin:4px 0 0">Aðrir kostir: ${adrir.map(x => esc(x.v.nafn + ' (' + x.v.veitandi + ')')).join(', ')}</p>` : '') + `<ul>${best.af.slice(0, 3).map(a => `<li>${esc(a)}</li>`).join('')}${best.ath.slice(0, 3).map(a => `<li class="w">${esc(a)}</li>`).join('')}${c.ofthung ? '<li class="w">Þyngd yfir viðmiði (hæð − 100 + 20): búast má við álagi á iðgjald.</li>' : ''}</ul></div>`;
 }
-const bestaLif = c => rodun(c).ok.filter(x => x.v.id === 'lif' || x.v.id === 'leben').sort((a, b) => b.s - a.s)[0];
+const lifKostir = c => rodun(c).ok.filter(x => LIF.includes(x.v.id)).sort((a, b) => b.s - a.s);
+const bestaLif = c => lifKostir(c)[0];
 
 const UPPH = { renten: [10000, 20000, 30000], barn: [5000, 10000, 15000] };
 const vlsUpph = c => c.laun * (c.starf === 'launth' ? .06 : .04);
 function upphVal(id, c, path, upph) {
   if (id === 'vls') return c.laun ? `<b>${kr(vlsUpph(c))} á mánuði</b> <span class="why">(${c.starf === 'launth' ? '4% eigið + 2% mótframlag' : '4% af launum'})</span>` : '';
   if (id === 'tilgr') return c.laun ? `<b>${kr(c.laun * .035)} á mánuði</b> <span class="why">(3,5% af launum, úr samtryggingu)</span>` : '';
+  if (!UPPH[id]) return '';
   const v = upph[id] ?? UPPH[id][1];
   const ar = id === 'barn' && c.born && c.yngsta < 18 ? 18 - c.yngsta : null;
   return `<span class="lab">Mánaðarleg upphæð${id === 'barn' ? ' á barn' : ''}</span><div class="seg">${UPPH[id].map(u => `<button type="button" data-upph="${path}.${id}" data-v="${u}" aria-pressed="${v === u}">${kr(u)}</button>`).join('')}</div>` +
@@ -479,10 +650,10 @@ function samantekt() {
   const AH = { ja: 'Vill skoða', seinna: 'Seinna', nei: 'Ekki áhugi' };
   for (const i of IX()) {
     const c = vidsk(i), P = st.p[i], lin = [], L = lifUpph(c), lr = bestaLif(c);
-    if (lr && P.lifAhugi) lin.push([P.heilsa ? lr.v.nafn : 'Líftrygging', `${evr(L.eur)} (um ${kr(L.eur * st.gengi)})`, AH[P.lifAhugi]]);
-    for (const x of rodun(c).ok) if (SPARN.concat(st.par ? [] : ['barn']).includes(x.v.id) && P.ahugi[x.v.id] && P.ahugi[x.v.id] !== 'nei') {
-      const u = x.v.id === 'vls' ? kr(vlsUpph(c)) + '/mán.' : x.v.id === 'tilgr' ? kr(c.laun * .035) + '/mán.' : kr(P.upph[x.v.id] ?? UPPH[x.v.id][1]) + '/mán.' + (x.v.id === 'barn' && c.born > 1 ? ` × ${c.born} börn` : '');
-      lin.push([x.v.nafn, u, P.ahugi[x.v.id] === 'ja' ? 'Áhugi' : 'Kannski']);
+    if (lr && P.lifAhugi) lin.push([P.heilsa ? lr.v.nafn + ' (' + lr.v.veitandi + ')' : 'Líftrygging', `${evr(L.eur)} (um ${kr(L.eur * st.gengi)})`, AH[P.lifAhugi]]);
+    for (const x of rodun(c).ok) if (SPARN.concat(VEIK, st.par ? [] : ['barn']).includes(x.v.id) && P.ahugi[x.v.id] && P.ahugi[x.v.id] !== 'nei') {
+      const u = VEIK.includes(x.v.id) ? 'Tilboð' : x.v.id === 'vls' ? kr(vlsUpph(c)) + '/mán.' : x.v.id === 'tilgr' ? kr(c.laun * .035) + '/mán.' : kr(P.upph[x.v.id] ?? UPPH[x.v.id][1]) + '/mán.' + (x.v.id === 'barn' && c.born > 1 ? ` × ${c.born} börn` : '');
+      lin.push([x.v.nafn + ' (' + x.v.veitandi + ')', u, P.ahugi[x.v.id] === 'ja' ? 'Áhugi' : 'Kannski']);
     }
     hop.push([st.par ? nafn(i) : null, lin]);
     const hver = st.par ? ` (${nafn(i)})` : '';
@@ -492,7 +663,11 @@ function samantekt() {
     if (P.ahugi.vls === 'ja') nx.push('Fara yfir uppsagnarvirði í tilboðskerfinu' + hver + '.');
     if (P.ahugi.tilgr === 'ja') nx.push('Óska eftir ráðstöfun á mínum síðum lífeyrissjóðsins' + hver + '.');
   }
-  if (st.par && st.ahugiH.barn && st.ahugiH.barn !== 'nei') hop.push(['Heimilið', [['Barnasparnaður', kr(st.upphH.barn ?? UPPH.barn[1]) + '/mán.' + (st.born > 1 ? ` × ${st.born} börn` : ''), st.ahugiH.barn === 'ja' ? 'Áhugi' : 'Kannski']]]);
+  const hl = [];
+  for (const x of rodun(heimC()).ok) { const a = st.ahugiH[x.v.id]; if (!heimilis(x.v.id) || !a || a === 'nei') continue;
+    hl.push([x.v.nafn + ' (' + x.v.veitandi + ')', x.v.id === 'barn' ? kr(st.upphH.barn ?? UPPH.barn[1]) + '/mán.' + (st.born > 1 ? ` × ${st.born} börn` : '') : x.v.id === 'v_barn2' ? kr(1100 * st.born) + '/mán.' : 'Tilboð', a === 'ja' ? 'Áhugi' : 'Kannski']); }
+  if (ALM.some(id => st.ahugiH[id] === 'ja')) nx.push('Fá bílnúmer og núverandi skírteini til að gera tilboð í almennar tryggingar.');
+  if (hl.length) hop.push([st.par ? 'Heimilið' : (hop[0][1].length ? 'Heimilið' : null), hl]);
   if (!nx.length) nx.push('Bóka eftirfylgnisamtal.');
   const tom = hop.every(([, l]) => !l.length);
   const html = (tom ? '<p class="why">Engar vörur merktar enn. Merktu áhuga í skrefunum á undan.</p>' :
@@ -526,8 +701,8 @@ function teiknaNote() {
   let h = '<h2>Minnisblað</h2>' + (mm.length ? mm.map(([n, m]) => (n ? `<h3>${esc(n)}</h3>` : '') + `<dl>${m.map(x => `<dt>·</dt><dd>${esc(x)}</dd>`).join('')}</dl>`).join('') : '<p class="empty">Fyllist út eftir því sem viðtalinu miðar.</p>');
   const tilb = IX().every(i => vidsk(i).aldur !== null && st.p[i].starf);
   if (tilb) {
-    h += '<h3>Stefnir í</h3>' + IX().map(i => { const c = vidsk(i), top = rodun(c).ok.filter(x => x.s >= 55 && !(st.par && x.v.id === 'barn')).slice(0, 3);
-      return (st.par ? `<p style="margin:6px 0 2px;font-weight:700;font-size:14px">${esc(nafn(i))}</p>` : '') + `<ol>${top.map(x => `<li>${esc(x.v.nafn)}${skref >= 5 && (x.v.id === 'lif' || x.v.id === 'leben') ? ', ' + evr(lifUpph(c).eur) : ''}</li>`).join('') || '<li>Ekkert afgerandi</li>'}</ol>`; }).join('');
+    h += '<h3>Stefnir í</h3>' + IX().map(i => { const c = vidsk(i); let einnLif = false; const top = rodun(c).ok.filter(x => x.s >= 55 && !heimilis(x.v.id) && !ALM.includes(x.v.id) && !(LIF.includes(x.v.id) && (einnLif || !(einnLif = true)))).slice(0, 3);
+      return (st.par ? `<p style="margin:6px 0 2px;font-weight:700;font-size:14px">${esc(nafn(i))}</p>` : '') + `<ol>${top.map(x => `<li>${esc(x.v.nafn)} <small class="vt">${esc(x.v.veitandi)}</small>${skref >= 5 && LIF.includes(x.v.id) ? ', ' + evr(lifUpph(c).eur) : ''}</li>`).join('') || '<li>Ekkert afgerandi</li>'}</ol>`; }).join('');
   }
   h += '<p class="priv">Ekkert er vistað eða sent. Allt hverfur þegar glugganum er lokað.</p>';
   $('note').innerHTML = h;
